@@ -425,9 +425,20 @@ public partial class SchedulerView
             lines = Math.Max(lines, page.AllDayLines);
 
         var height = ViewMode is SchedulerViewMode.Timeline ? SchedulerGeometry.AllDayStripHeight(lines) : 0;
+        var grownBy = height - allDayStripHeight;
 
         allDayStripHeight = height;
         ApplyHeaderStripHeight();
+
+        // Paging during a drag brings a new neighbour into reach, which can resize the strip and so
+        // move the hours down or up beneath a finger that has not moved. Touch points arrive in the
+        // timeline's own coordinates, so the finger is now over a time earlier or later by exactly
+        // that much — the same correction edge scrolling makes.
+        if (dragArmed && Math.Abs(grownBy) >= 0.5)
+        {
+            lastDragPoint = new Point(lastDragPoint.X, lastDragPoint.Y - grownBy);
+            UpdateDragPosition(lastDragPoint);
+        }
     }
 
     /// <summary>Gives each gap a surplus view already standing at the gap's bounds.</summary>

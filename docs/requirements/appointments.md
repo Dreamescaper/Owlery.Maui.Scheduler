@@ -72,8 +72,10 @@ otherwise in the host's order, each on the highest line free across all of its d
 line along its whole length.
 
 **APT-22** The strip is only as tall as it needs to be, and takes no space at all when nothing
-all-day is in reach. Its height does not change as the person swipes between the visible days and
-their immediate neighbours, so letting go of a swipe does not move the grid under the finger.
+all-day is in reach. "In reach" is the visible days and their immediate neighbours, so the height
+does not change while a swipe is in progress or as it settles. It can change once a page change has
+settled, as the next neighbour comes into reach, and the hours then move up or down by that much; a
+drag in progress keeps tracking the time under the finger rather than the one it was over before.
 
 **APT-23** The strip is at most three lines tall. A day with more than fits gives its last line to a
 count of what is not shown, and a bar that cannot be shown on every one of its days is not shown at

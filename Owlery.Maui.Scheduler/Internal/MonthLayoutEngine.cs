@@ -41,7 +41,7 @@ internal sealed record MonthPageLayout(
 /// <para>
 /// All-day appointments go first, as bars packed across each week row by
 /// <see cref="AllDayLayoutEngine"/>, and a bar crossing into the next week is cut there and carried on
-/// in the next row. Timed appointments then take whichever lines in their cell the bars left free. A
+/// in the next row. Timed appointments then follow on beneath the lowest bar in their cell. A
 /// timed appointment running past midnight is still placed on the day it starts, matching the
 /// timeline (docs/design/README.md §14).
 /// </para>
@@ -119,13 +119,13 @@ internal static class MonthLayoutEngine
                     .ThenByDescending(a => a.End - a.Start)
                     .Select(a => a.Appointment);
 
-                var line = 0;
+                // Below the day's lowest bar, not merely on a free line: a bar packed onto a lower line
+                // for the sake of another day can leave a gap above it here, and a chip in that gap
+                // would read as coming before the day's all-day appointments.
+                var line = taken[column] is { } bars ? bars.Max() + 1 : 0;
 
                 foreach (var appointment in ordered)
                 {
-                    while (taken[column]?.Contains(line) == true)
-                        line++;
-
                     timed.Add((appointment, column, line));
                     occupants.Add(new AllDayLayoutEngine.Occupant(column, column, line));
                     line++;

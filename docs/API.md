@@ -445,9 +445,10 @@ Return `true` from `IsAllDay` and `Start` and `End` are read as **calendar dates
 | First day | The date of `Start`. |
 | Last day | The date of `End` — exclusive when `End` is midnight, inclusive otherwise. So 24 Dec 00:00 → 27 Dec 00:00 and 24 Dec 00:00 → 26 Dec 23:59 both cover the 24th, 25th and 26th. |
 | `End` on or before `Start` | One day. |
-| Time of day, `Kind`, `TimeZone` | **Ignored.** Nothing is converted into the view's `TimeZone`. |
+| `Kind`, `TimeZone` | **Ignored.** Nothing is converted into the view's `TimeZone`. |
+| Time of day | Ignored, except that an `End` of exactly midnight is exclusive, per the row above. |
 
-The last row is the point. A birthday on the 7th is not an instant, and converting one as if it were
+The last two rows are the point. A birthday on the 7th is not an instant, and converting one as if it were
 moves it onto the 6th or the 8th for some viewer. However your backend stores it, the date you hand
 over is the date drawn.
 
@@ -456,7 +457,7 @@ Where it appears:
 | Surface | Shown as |
 |---|---|
 | `Timeline` | A bar in a strip beneath the day headers, spanning the columns it covers, cut at the page's edges. The strip does not scroll with the hours; it is as tall as the busiest of the three rendered pages needs, up to three lines, and gone entirely when none of them has anything all-day. Past three lines a column shows `+N` in place of its last line. Never on the hour grid. |
-| `Month` | A bar across its days, above that day's timed appointments, carried on into the next row when it crosses a week. Timed chips take the lines bars leave free; a cell that cannot show everything gives its last line to `MonthOverflowFormat` as usual, counting hidden bars with hidden chips. |
+| `Month` | A bar across its days, above that day's timed appointments, carried on into the next row when it crosses a week. Timed chips follow on below the day's lowest bar; a cell that cannot show everything gives its last line to `MonthOverflowFormat` as usual, counting hidden bars with hidden chips. |
 | `Agenda` | A row on **every** day it covers, ahead of that day's timed rows. Month and week headings count it once. |
 
 Every surface draws it from the same template as a timed appointment — `AppointmentTemplate`,

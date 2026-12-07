@@ -189,8 +189,13 @@ the rule that every drawn view belongs to a page (§6) holds for them too.
 **Its height.** The strip is as tall as the busiest of the three rendered pages needs, not the centre
 page. The neighbours are on screen for the length of a swipe; sizing to the centre alone would change
 the header's height at the instant a swipe settled and move the grid under the finger that had just
-let go. It is capped at `SchedulerGeometry.MaxAllDayLines`, three, because its height comes out of the
-hours below rather than scrolling with them, and an uncapped strip on a phone could leave no timeline
+let go. It does still change after a rotation, when the page newly brought into reach is busier or
+quieter than the one released; that is the price of not reserving the strip on every page. The
+hours below move by the difference, and a drag that paged by holding an edge is the one place this
+matters to input: `UpdateAllDayStrip` shifts the stored drag point by the same amount, as edge
+scrolling does, so the drop target stays under the finger. It is capped at
+`SchedulerGeometry.MaxAllDayLines`, three, because its height comes out of the hours below rather
+than scrolling with them, and an uncapped strip on a phone could leave no timeline
 at all. Overflow is drawn as a bare `+N`: a timeline column can be a seventh of a phone, where the
 month's "+N more" does not fit.
 

@@ -48,7 +48,8 @@ internal static class AppointmentTime
         var end = appointment.End;
         var last = DateOnly.FromDateTime(end);
 
-        if (end.TimeOfDay == TimeSpan.Zero)
+        // DateOnly.MinValue has no day before it; an unset End is caught by the clamp below anyway.
+        if (end.TimeOfDay == TimeSpan.Zero && last > DateOnly.MinValue)
             last = last.AddDays(-1);
 
         return (first, last < first ? first : last);

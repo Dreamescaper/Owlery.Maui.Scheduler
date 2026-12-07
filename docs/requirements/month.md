@@ -46,8 +46,9 @@ drawn across them.
 **MON-22** An all-day appointment is a bar across the days it covers, listed above each day's timed
 appointments. A bar crossing from one week into the next is continued on the next week's row.
 
-**MON-23** Bars are stacked within a week row as they are in the timeline's strip (APT-21), and timed
-appointments fill the lines in each day that the bars leave free. A bar that cannot be shown on every
+**MON-23** Bars are stacked within a week row as they are in the timeline's strip (APT-21), and each day's
+timed appointments start on the line below that day's lowest bar, so a timed appointment is never
+listed above an all-day one even where stacking left a gap. A bar that cannot be shown on every
 one of its days is left out and counted on each of them by MON-12, rather than appearing to end early.
 
 **MON-12** When a day holds more appointments than its cell can list, the last line reports how many

@@ -48,6 +48,9 @@ public class AllDayLayoutEngineTests
         {
             Assert.That(DaysOf(day, day), Is.EqualTo((DateOnly.FromDateTime(day), DateOnly.FromDateTime(day))));
             Assert.That(DaysOf(day, day.AddDays(-2)), Is.EqualTo((DateOnly.FromDateTime(day), DateOnly.FromDateTime(day))));
+            // An End the host never set is the earliest date there is, which has no day before it.
+            Assert.That(DaysOf(day, default), Is.EqualTo((DateOnly.FromDateTime(day), DateOnly.FromDateTime(day))));
+            Assert.That(DaysOf(default, default), Is.EqualTo((DateOnly.MinValue, DateOnly.MinValue)));
         });
     }
 

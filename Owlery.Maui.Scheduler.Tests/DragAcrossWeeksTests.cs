@@ -74,6 +74,38 @@ public class DragAcrossWeeksTests
     }
 
     [Test]
+    public void A_strip_appearing_while_paging_keeps_the_drop_under_the_finger()
+    {
+        // Nothing all-day is in reach at first. Paging forward brings the week after next in as the
+        // new neighbour, and its all-day appointments open the strip, pushing the hours down under a
+        // finger that stays where it is — so the finger is now over an earlier time.
+        var later = Monday.AddDays(14);
+        var harness = new SchedulerHarness(
+            Monday,
+            [Wednesday10(), .. Enumerable.Range(0, 3).Select(n => TestAppointment.AllDay(later, 1, $"all-day {n}"))]);
+        harness.Scheduler.AllowDragAcrossPeriods = true;
+
+        var grab = harness.PointAt(CentreSlot, 2, TimeSpan.Parse("10:30"));
+        harness.BeginDrag(grab);
+        harness.DragTo(harness.TrailingEdge(grab.Y));
+        var before = harness.HeaderStripHeight;
+
+        harness.FireEdgePagingTimer();
+
+        var strip = harness.HeaderStripHeight - before;
+        var earlierBy = TimeSpan.FromMinutes(strip / harness.Scheduler.HourHeight * 60);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(strip, Is.GreaterThan(0));
+            Assert.That(
+                harness.DropTargetChanges[^1].DropStart.WallClock,
+                Is.EqualTo(Monday.AddDays(13).AddHours(10) - earlierBy)
+                    .Within(TimeSpan.FromMinutes(harness.Scheduler.DragSnapMinutes)));
+        });
+    }
+
+    [Test]
     public void Moving_away_from_the_edge_stops_the_paging()
     {
         var (harness, grab) = DragInProgress();

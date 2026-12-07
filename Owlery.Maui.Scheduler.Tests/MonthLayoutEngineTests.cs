@@ -225,7 +225,7 @@ public class MonthLayoutEngineTests
     }
 
     [Test]
-    public void Timed_appointments_take_the_lines_a_bar_leaves_free()
+    public void Timed_appointments_follow_on_beneath_the_bars()
     {
         // The bar holds line 0 on days 8 to 10. Day 9's timed chip goes under it; day 11 has no bar,
         // so its chip has the top line to itself.
@@ -237,6 +237,21 @@ public class MonthLayoutEngineTests
         Assert.That(
             result.Placements.Select(p => (p.Appointment.Subject, p.CellIndex, p.Line)),
             Is.EquivalentTo(new[] { ("bar", 8, 0), ("under", 9, 1), ("alone", 11, 0) }));
+    }
+
+    [Test]
+    public void A_timed_appointment_never_sits_above_a_bar_in_its_day()
+    {
+        // The long bar takes line 0 on days 8 to 10 and the short one, packed after it, line 1 on
+        // days 10 and 11. Day 11's line 0 is free, but a chip there would sit above that day's bar.
+        var result = Layout(
+            TestAppointment.AllDay(Cell(8), 3, "long"),
+            TestAppointment.AllDay(Cell(10), 2, "short"),
+            TestAppointment.At(Cell(11), "10:00", 1, "chip"));
+
+        Assert.That(
+            result.Placements.Select(p => (p.Appointment.Subject, p.CellIndex, p.Line)),
+            Is.EquivalentTo(new[] { ("long", 8, 0), ("short", 10, 1), ("chip", 11, 2) }));
     }
 
     [Test]

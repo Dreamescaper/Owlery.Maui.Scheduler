@@ -89,7 +89,9 @@ simply listed in the order they start. No visible-hours window either: the timel
 `StartHour`..`EndHour`, but a 06:00 lesson appears in a month regardless. And no spanning of timed
 appointments, matching the timeline ([section 14](README.md)) — a timed appointment is placed on the
 day it starts. All-day appointments are the exception: they are packed as bars across each week row
-first, and timed chips fill the lines the bars leave free ([section 23](data-and-layout.md)).
+first, and timed chips follow on below each day's lowest bar ([section 23](data-and-layout.md)) —
+not into a gap above it that stacking for another day left, which would list a timed appointment
+before an all-day one.
 
 Ordering is `OrderBy(Start).ThenByDescending(duration)`, and LINQ's sort is stable, so appointments
 starting together keep the order the host supplied. That is load-bearing rather than cosmetic, though

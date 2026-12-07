@@ -153,9 +153,10 @@ public interface ISchedulerAppointment
     /// </summary>
     /// <remarks>
     /// An all-day appointment is a run of calendar dates, not an instant, so <see cref="Start"/> and
-    /// <see cref="End"/> are read as dates and nothing else: their time of day,
-    /// <see cref="DateTimeKind"/> and <see cref="TimeZone"/> are all <b>ignored</b>, and it is never
-    /// converted into <see cref="SchedulerView.TimeZone"/>. A birthday on the 7th is on the 7th for
+    /// <see cref="End"/> are read as dates: their <see cref="DateTimeKind"/> and
+    /// <see cref="TimeZone"/> are <b>ignored</b>, and it is never converted into
+    /// <see cref="SchedulerView.TimeZone"/>. Time of day is ignored too, except that an
+    /// <see cref="End"/> of exactly midnight is exclusive, below. A birthday on the 7th is on the 7th for
     /// every viewer — converting it as an instant would move it across midnight for some of them.
     /// <para>
     /// The first day is the date of <see cref="Start"/>. <see cref="End"/> is exclusive at midnight
