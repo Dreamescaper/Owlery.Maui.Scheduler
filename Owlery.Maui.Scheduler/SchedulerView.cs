@@ -1368,6 +1368,9 @@ public partial class SchedulerView : ContentView
             return;
 
         gridView.BackgroundColor = GridBackgroundColor;
+        gridDrawable.BackgroundColor = GridBackgroundColor;
+        monthDrawable.BackgroundColor = GridBackgroundColor;
+        agendaDrawable.BackgroundColor = GridBackgroundColor;
         headerCorner.TextColor = SecondaryTextColor;
 
         gridDrawable.GridLineColor = GridLineColor;

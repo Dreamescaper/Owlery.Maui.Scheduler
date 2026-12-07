@@ -7,6 +7,12 @@ namespace Owlery.Maui.Scheduler.Internal;
 /// </summary>
 internal sealed class SchedulerGridDrawable(SchedulerGeometry geometry) : IDrawable
 {
+    /// <summary>
+    /// Painted under everything else. The view's own background is not enough: Windows does not
+    /// paint a <see cref="GraphicsView"/>'s background behind its canvas.
+    /// </summary>
+    public Color BackgroundColor { get; set; } = Colors.Transparent;
+
     public Color GridLineColor { get; set; } = null!;
 
     public Color MinorGridLineColor { get; set; } = null!;
@@ -32,6 +38,12 @@ internal sealed class SchedulerGridDrawable(SchedulerGeometry geometry) : IDrawa
 
     public void Draw(ICanvas canvas, RectF dirtyRect)
     {
+        if (BackgroundColor.Alpha > 0)
+        {
+            canvas.FillColor = BackgroundColor;
+            canvas.FillRectangle(dirtyRect);
+        }
+
         if (geometry.ViewportWidth <= 0 || geometry.ContentHeight <= 0)
             return;
 

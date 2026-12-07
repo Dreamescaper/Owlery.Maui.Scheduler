@@ -20,6 +20,9 @@ internal sealed class MonthGridDrawable(MonthGeometry geometry, PageSlot[] slots
     /// <summary>How far the day number drops so its ink, not its font box, centres on the circle.</summary>
     private const float DayNumberBaselineNudge = 2;
 
+    /// <summary>Painted under everything else; see <see cref="SchedulerGridDrawable.BackgroundColor"/>.</summary>
+    public Color BackgroundColor { get; set; } = Colors.Transparent;
+
     public Color GridLineColor { get; set; } = null!;
 
     public Color NonWorkingDaysBackgroundColor { get; set; } = null!;
@@ -52,6 +55,12 @@ internal sealed class MonthGridDrawable(MonthGeometry geometry, PageSlot[] slots
 
     public void Draw(ICanvas canvas, RectF dirtyRect)
     {
+        if (BackgroundColor.Alpha > 0)
+        {
+            canvas.FillColor = BackgroundColor;
+            canvas.FillRectangle(dirtyRect);
+        }
+
         if (geometry.ViewportWidth <= 0 || geometry.ContentHeight <= 0)
             return;
 

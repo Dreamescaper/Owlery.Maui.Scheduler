@@ -1,4 +1,4 @@
-#if IOS || MACCATALYST || ANDROID
+#if IOS || MACCATALYST || ANDROID || WINDOWS
 using Microsoft.Maui.Handlers;
 
 namespace Owlery.Maui.Scheduler.Handlers;
