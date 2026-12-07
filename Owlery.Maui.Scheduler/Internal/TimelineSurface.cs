@@ -51,6 +51,9 @@ internal sealed class TimelineSurface(SchedulerGeometry geometry, Func<int> snap
 
     public Rect BoundsFor(IAppointmentPlacement placement)
     {
+        if (placement is AllDayPlacement allDay)
+            return AllDayBoundsFor(allDay);
+
         var position = (PositionedAppointment)placement;
 
         var dayWidth = geometry.DayWidth;
@@ -66,6 +69,29 @@ internal sealed class TimelineSurface(SchedulerGeometry geometry, Func<int> snap
             geometry.YFromMinutes(position.EndMinutes) - startY - AppointmentGap * 2);
 
         return new Rect(x, y, width, height);
+    }
+
+    /// <summary>Lays out a page's all-day strip. The hour grid's own <see cref="Layout"/> leaves those out.</summary>
+    public AllDayPageLayout LayoutAllDay(IEnumerable<ISchedulerAppointment> items, DateOnly pageStart) =>
+        AllDayLayoutEngine.Layout(items, pageStart, geometry.VisibleDays, SchedulerGeometry.MaxAllDayLines);
+
+    /// <summary>
+    /// Where an all-day bar sits within its page of the header strip, beneath the day headers.
+    /// </summary>
+    /// <remarks>
+    /// Measured through <see cref="SchedulerGeometry.DayWidth"/> like everything on the grid, so a
+    /// change of day count widens the bars with the columns under them.
+    /// </remarks>
+    public Rect AllDayBoundsFor(AllDayPlacement placement)
+    {
+        var dayWidth = geometry.DayWidth;
+
+        return new Rect(
+            placement.FirstDay * dayWidth + AppointmentGap,
+            geometry.AllDayTop + SchedulerGeometry.AllDayLineGap
+                + placement.Line * (SchedulerGeometry.AllDayLineHeight + SchedulerGeometry.AllDayLineGap),
+            Math.Max(1, placement.DaySpan * dayWidth - AppointmentGap * 2),
+            SchedulerGeometry.AllDayLineHeight);
     }
 
     /// <summary>The exact extent of a slot, with none of the minimum an appointment gets.</summary>

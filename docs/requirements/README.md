@@ -64,7 +64,8 @@ Deliberately not provided, and not planned as part of this component:
 
 - Multi-week grid views. Day, three-day, week, month and agenda views are supported; see `NAV-1a`,
   `MON-1` and `AGD-1`.
-- All-day appointments, and appointments spanning more than one day.
+- Drawing a timed appointment across midnight. All-day appointments span days (`APT-17`); a timed one
+  is shown on the day it starts (`APT-4`).
 - Changing an appointment's duration by dragging its edges.
 - Creating, editing or deleting appointments — the view reports intent; the host acts.
 - Recurrence, reminders, invitations, availability or free/busy lookup.

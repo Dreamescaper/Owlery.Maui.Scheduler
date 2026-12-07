@@ -36,6 +36,32 @@ internal sealed class SchedulerGeometry : PageGeometry
 
     public double WindowEndMinutes => EndHour * 60.0;
 
+    /// <summary>Height of one all-day bar in the strip beneath the day headers.</summary>
+    public const double AllDayLineHeight = 20;
+
+    /// <summary>Space between all-day lines, and above the first and below the last.</summary>
+    public const double AllDayLineGap = 2;
+
+    /// <summary>
+    /// The most lines the all-day strip grows to. Past this a column gives its last line to a count
+    /// of what it could not show, the way a month cell does.
+    /// </summary>
+    /// <remarks>
+    /// The strip is taken from the hours below it rather than scrolled with them, so an uncapped one
+    /// could leave a phone with no timeline at all on a busy week.
+    /// </remarks>
+    public const int MaxAllDayLines = 3;
+
+    /// <summary>
+    /// Where the all-day strip begins in the header strip's own space — directly beneath the day
+    /// headers, so it is <c>HeaderHeight</c>.
+    /// </summary>
+    public double AllDayTop { get; set; }
+
+    /// <summary>How tall the all-day strip is for a number of lines. Nothing at all for none.</summary>
+    public static double AllDayStripHeight(int lines) =>
+        lines <= 0 ? 0 : lines * (AllDayLineHeight + AllDayLineGap) + AllDayLineGap;
+
     public double YFromMinutes(double minutesOfDay) => (minutesOfDay - WindowStartMinutes) / 60.0 * HourHeight;
 
     public double MinutesFromY(double y) => y / HourHeight * 60.0 + WindowStartMinutes;

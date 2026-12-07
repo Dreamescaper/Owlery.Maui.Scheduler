@@ -186,4 +186,70 @@ public class MonthLayoutEngineTests
         Assert.That(result.OverflowByCell, Has.Count.EqualTo(MonthGeometry.CellCount));
         Assert.That(result.OverflowByCell, Is.All.Zero);
     }
+
+    [Test]
+    public void An_all_day_appointment_is_one_bar_across_its_days()
+    {
+        var result = Layout(TestAppointment.AllDay(Cell(8), 3));
+
+        Assert.That(result.Placements, Has.Count.EqualTo(1));
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Placements[0].CellIndex, Is.EqualTo(8));
+            Assert.That(result.Placements[0].CellSpan, Is.EqualTo(3));
+            Assert.That(result.Placements[0].Line, Is.Zero);
+        });
+    }
+
+    [Test]
+    public void A_bar_crossing_into_the_next_week_is_carried_on_in_that_row()
+    {
+        // Saturday to Tuesday: two days at the end of the first row, two at the start of the next.
+        var result = Layout(TestAppointment.AllDay(Cell(5), 4));
+
+        Assert.That(
+            result.Placements.Select(p => (p.CellIndex, p.CellSpan)),
+            Is.EqualTo(new[] { (5, 2), (7, 2) }));
+    }
+
+    [Test]
+    public void The_pieces_of_one_bar_are_told_apart_by_the_row_they_are_in()
+    {
+        // Reconciliation matches views by identity; two pieces sharing one would leave one of them
+        // without a view.
+        var result = Layout(TestAppointment.AllDay(Cell(5), 4));
+
+        Assert.That(
+            result.Placements.Select(p => ((IAppointmentPlacement)p).Identity).Distinct().Count(),
+            Is.EqualTo(2));
+    }
+
+    [Test]
+    public void Timed_appointments_take_the_lines_a_bar_leaves_free()
+    {
+        // The bar holds line 0 on days 8 to 10. Day 9's timed chip goes under it; day 11 has no bar,
+        // so its chip has the top line to itself.
+        var result = Layout(
+            TestAppointment.AllDay(Cell(8), 3, "bar"),
+            TestAppointment.At(Cell(9), "10:00", 1, "under"),
+            TestAppointment.At(Cell(11), "10:00", 1, "alone"));
+
+        Assert.That(
+            result.Placements.Select(p => (p.Appointment.Subject, p.CellIndex, p.Line)),
+            Is.EquivalentTo(new[] { ("bar", 8, 0), ("under", 9, 1), ("alone", 11, 0) }));
+    }
+
+    [Test]
+    public void A_cell_counts_the_bars_it_could_not_show_along_with_its_timed_appointments()
+    {
+        // Six bars over a five-line cell: four show, and the marker counts the other two.
+        var result = Layout(
+            [.. Enumerable.Range(0, 6).Select(n => TestAppointment.AllDay(Cell(9), 1, $"bar{n}"))]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Placements, Has.Count.EqualTo(LinesPerCell - 1));
+            Assert.That(result.OverflowByCell[9], Is.EqualTo(2));
+        });
+    }
 }

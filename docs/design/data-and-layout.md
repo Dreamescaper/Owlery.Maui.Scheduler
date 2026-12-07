@@ -130,6 +130,99 @@ what else happens to be in the day.
 It is only edges this fixes: an hour line that falls inside a single long appointment is still covered
 by that appointment's box.
 
-Appointments shorter than 15 minutes are still given a 15-minute box so they stay tappable, and an
-appointment running past midnight is clipped to the visible window of its own day.
+Appointments shorter than 15 minutes are still given a 15-minute box so they stay tappable, and a
+timed appointment running past midnight is clipped to the visible window of its own day.
 
+## 23. All-day appointments
+
+An appointment opts in with `ISchedulerAppointment.IsAllDay`, a default interface member like
+`TimeZone`, so existing implementations compile unchanged. Inferring it instead — a start and an end
+both on midnight — was rejected: a timed booking from 00:00 to 24:00 is a real thing, and there would be
+no way to say "this one is timed" short of nudging it off midnight.
+
+### Dates, not instants
+
+An all-day appointment's `Start` and `End` are read as calendar dates by `AppointmentTime.DaysOf`, and
+nothing else about them is consulted — not the time of day, not `DateTimeKind`, not the appointment's
+`TimeZone`, not the view's. That is the second of the two places a host's `DateTime` is interpreted,
+beside `AppointmentTime.In`, and it deliberately does not route through `In`. The time-zone model
+(`docs/plan/2026-09-03-timezone-model.md`) named this as the case where an instant is actively wrong: a
+birthday stored as UTC midnight is the 6th for anyone west of Greenwich once converted. Hosts with an
+instant-storing backend still get the right answer without having to know there is a question.
+
+`End` is exclusive at midnight and inclusive otherwise, because hosts send both shapes — the midnight
+after the last day (iCalendar's `DTEND`) and the last moment of the last day — and both mean the same
+three days. An end on or before the start is one day rather than nothing, so a host that sends
+`End == Start` for a single date gets that date.
+
+### Packing
+
+`AllDayLayoutEngine` packs bars greedily into lines across a run of columns: earliest first, then
+longest, then the host's order, each on the lowest line free across all of its days. Greedy is what
+every calendar does and what a reader expects; an optimal packing would move bars between lines as
+neighbouring days change, which reads as the strip shuffling. A bar never changes line part-way
+along. The same packer lays out the timeline's strip and each week row of a month.
+
+What does not fit is decided by one rule for both, generalising the month cell's (§18): a column whose
+contents all fit shows them all, otherwise its last line becomes a count. A bar spanning several
+columns is shown only if it fits in every one; one that does not is counted in all of them rather than
+drawn as a stub, which would read as the appointment ending early. Hiding it can push a neighbouring
+column into overflow, which can hide a bar there in turn, so the rule is iterated to a fixed point — it
+only ever adds overflow, so it settles, in practice in a pass or two.
+
+### The timeline's strip lives in the header
+
+The bars are on the header strip — the three-page `AbsoluteLayout` that already carries the day
+headers and is translated by the pager offset (§8) — not on the scrolling surface. A row at the top of
+the scrolling content would scroll away with the hours, and every calendar keeps it pinned. The header
+strip is already outside the vertical scroll view and already mirrored to the pager, so it gets both
+for free, and the header's existing `TapGestureRecognizer` is allowed there for exactly that reason
+(§11). Taps on bars are resolved by arithmetic in `OnHeaderTapped`; the views stay input-transparent.
+
+That puts them on a different parent from the grid's views, so they have a pool of their own
+(`allDayPool`). It is still filled from `AppointmentTemplate` — one template (§6) — and only exists
+because renting a view across two parents would reparent it on every rotation. The views are kept in
+`PageSlot.AllDayViews`, apart from `PageSlot.Views` for the reason `SectionViews` is: hit-testing the
+grid walks `Views` in surface space. `ShiftSlot`, `ApplyDayWidth` and `PlacedViews` each cover them, so
+the rule that every drawn view belongs to a page (§6) holds for them too.
+
+**Its height.** The strip is as tall as the busiest of the three rendered pages needs, not the centre
+page. The neighbours are on screen for the length of a swipe; sizing to the centre alone would change
+the header's height at the instant a swipe settled and move the grid under the finger that had just
+let go. It is capped at `SchedulerGeometry.MaxAllDayLines`, three, because its height comes out of the
+hours below rather than scrolling with them, and an uncapped strip on a phone could leave no timeline
+at all. Overflow is drawn as a bare `+N`: a timeline column can be a seventh of a phone, where the
+month's "+N more" does not fit.
+
+**A height change must not rebuild.** The strip changes the body's height, and a height change
+reaches `UpdateViewport`, which used to apply geometry — re-laying out all three pages — for any
+change on either axis. That height change happens on the very swipe or navigation slide that brought a
+busier week in, and a rebuild there ends the slide (`RebuildAll` cuts it short) and repopulates pages
+the rotation had just placed. A timeline lays nothing out against the body's height — its content is
+measured in hours, and what reads the viewport reads it live — so a height-only change on a timeline
+now stores the value and stops. A month still re-applies on height alone; its rows are a function of
+it (§18).
+
+### One appointment, several pieces
+
+A month row and an agenda day each hold *a piece* of a multi-day appointment, so one appointment can be
+two placements on one page: a bar from Saturday to Tuesday is two pieces of a month, and a three-day
+holiday is three agenda rows. Reconciliation matched views by `Key` (§6), and treated two views
+claiming one key as the out-of-contract duplicate it guards against — handing one back to the pool, to
+be rented straight out again: the same views, but a rebind and a repaint on every refresh.
+
+Placements therefore carry an `Identity`, which is the key unless the appointment is in pieces, in
+which case it is the key plus where the piece sits — the row's first cell in a month, the date in an
+agenda. Reconciliation reads a view's identity from the placement at its index, since
+`PageSlot.Views` and `PageSlot.Positions` are parallel (and `DetachFromSlot` keeps them so). Identity
+is not a wider key: everything handed back to the host still goes through `Resolve` by `Key`, and a
+piece is still the host's appointment.
+
+### Interaction
+
+All-day appointments can be tapped and not dragged. They are never in `PageSlot.Views` on a timeline,
+so the long press never finds them, and on a month or agenda nothing is draggable anyway. Dragging one
+to another day is a different gesture — it moves in whole days, along the strip — and dragging one onto
+the grid turns it into a timed appointment with a duration nobody chose; neither was worth the
+machinery for a first cut. A tap on the strip that misses a bar is a header tap for that column, so the
+strip never swallows the tap a host uses to open a day.

@@ -1034,6 +1034,8 @@ public partial class SchedulerView
 
         view.pool.Clear();
         view.pool.Template = view.ActiveTemplate;
+        view.allDayPool.Clear();
+        view.allDayPool.Template = view.AppointmentTemplate;
         view.RepopulateAllSlots();
     }
 

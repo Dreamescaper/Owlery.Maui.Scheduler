@@ -14,7 +14,8 @@ comfortably tapped.
 **APT-3** An appointment that starts before the day window opens, or ends after it closes, is trimmed
 to the visible hours. Its remaining portion stays in the correct position.
 
-**APT-4** An appointment continuing past midnight is shown only on the day it starts.
+**APT-4** A timed appointment continuing past midnight is shown only on the day it starts. Only
+all-day appointments span days (APT-17 onwards).
 
 **APT-5** Appointments outside the visible week are not drawn.
 
@@ -49,6 +50,37 @@ them.
 losing their scroll position or the calendar flickering.
 
 **APT-13** Appointments are drawn above the grid and below anything being dragged.
+
+## All-day appointments
+
+**APT-17** The host can mark an appointment as all-day. It then covers whole calendar dates rather
+than a span of time, and is never drawn on the hour grid.
+
+**APT-18** An all-day appointment's dates are the dates the host gave, for every viewer. They are not
+moved by the calendar's time zone, the appointment's own zone, or how the host's values are stamped:
+a birthday on the 7th is on the 7th everywhere.
+
+**APT-19** An all-day appointment ending at midnight ends the day before; one ending at any other time
+includes the day it ends on. One whose end is not after its start covers its start day alone.
+
+**APT-20** On the timeline, all-day appointments sit in a strip beneath the day headers, each one a
+single bar across every visible day it covers, cut at the edges of the visible days. The strip stays
+in place while the hours scroll beneath it.
+
+**APT-21** Bars that share a day are stacked rather than overlapped: earliest first, then longest,
+otherwise in the host's order, each on the highest line free across all of its days. A bar keeps one
+line along its whole length.
+
+**APT-22** The strip is only as tall as it needs to be, and takes no space at all when nothing
+all-day is in reach. Its height does not change as the person swipes between the visible days and
+their immediate neighbours, so letting go of a swipe does not move the grid under the finger.
+
+**APT-23** The strip is at most three lines tall. A day with more than fits gives its last line to a
+count of what is not shown, and a bar that cannot be shown on every one of its days is not shown at
+all — and is counted on each of them — rather than appearing to end early.
+
+**APT-24** All-day appointments are drawn from the same template as timed ones, which can tell them
+apart.
 
 ## Reacting to changes
 

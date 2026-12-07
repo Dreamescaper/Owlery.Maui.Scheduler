@@ -109,12 +109,17 @@ public partial class SchedulerView
     }
 
     /// <summary>
-    /// Reports the day whose header was tapped.
+    /// Reports the all-day appointment, or else the day, whose header was tapped.
     /// </summary>
     /// <remarks>
     /// The strip carries all three pages and is translated by the pager offset, so a position taken
     /// against the strip is already in the same space the columns were laid out in — the same space
     /// <see cref="TimelineSurface.DateAt"/> resolves the grid in. Nothing has to undo the scroll.
+    /// <para>
+    /// The all-day bars sit on this strip rather than on the drawing surface, so this is where they are
+    /// hit-tested too. A tap beside them, or on a column's count of what did not fit, is a tap on that
+    /// day's header.
+    /// </para>
     /// <para>
     /// Silent outside the timeline. A month header names weekdays rather than dates, and an agenda
     /// names its days down the list instead of in the fixed strip.
@@ -122,10 +127,19 @@ public partial class SchedulerView
     /// </remarks>
     private void OnHeaderTapped(object? sender, TappedEventArgs e)
     {
-        if (ViewMode is not SchedulerViewMode.Timeline || HeaderTapped is null)
+        if (ViewMode is not SchedulerViewMode.Timeline)
             return;
 
         if (e.GetPosition(headerSurface) is not { } point)
+            return;
+
+        if (HitTestAllDay(point) is { } tapped)
+        {
+            AppointmentTapped?.Invoke(this, new SchedulerAppointmentTappedEventArgs(Resolve(tapped)));
+            return;
+        }
+
+        if (HeaderTapped is null)
             return;
 
         if (timelineSurface.DateAt(point.X, slots) is not { } date)
@@ -143,6 +157,29 @@ public partial class SchedulerView
         var snapped = timelineSurface.Snap(minutes);
 
         TimeGutterTapped.Invoke(this, new SchedulerTimeGutterTappedEventArgs(TimeSpan.FromMinutes(snapped)));
+    }
+
+    /// <summary>The all-day appointment under a point on the header strip, if any.</summary>
+    private ISchedulerAppointment? HitTestAllDay(Point point)
+    {
+        if (point.Y < HeaderHeight)
+            return null;
+
+        foreach (var slot in slots)
+        {
+            foreach (var view in slot.AllDayViews)
+            {
+                var bounds = AbsoluteLayout.GetLayoutBounds(view);
+
+                if (bounds.Offset(view.TranslationX, view.TranslationY).Contains(point)
+                    && appointmentsByView.TryGetValue(view, out var appointment))
+                {
+                    return appointment;
+                }
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Finds the topmost appointment under a surface point, mirroring the paint order.</summary>
@@ -449,7 +486,7 @@ public partial class SchedulerView
         {
             AbsoluteLayout.SetLayoutBounds(dragOverlayView, new Rect(
                 TimeGutterWidth + slotOffset + snappedX - pagerScroll.ScrollX,
-                HeaderHeight + snappedY - verticalScroll.ScrollY,
+                ActiveHeaderHeight + snappedY - verticalScroll.ScrollY,
                 dragOriginalBounds.Width,
                 dragOriginalBounds.Height));
         }
@@ -514,7 +551,7 @@ public partial class SchedulerView
         var height = dragOriginalBounds.Height;
 
         var left = TimeGutterWidth;
-        var top = HeaderHeight;
+        var top = ActiveHeaderHeight;
 
         AbsoluteLayout.SetLayoutBounds(dragOverlayView, new Rect(
             Math.Clamp(

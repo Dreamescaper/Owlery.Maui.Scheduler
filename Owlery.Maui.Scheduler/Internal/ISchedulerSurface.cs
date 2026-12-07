@@ -9,6 +9,17 @@ namespace Owlery.Maui.Scheduler.Internal;
 internal interface IAppointmentPlacement
 {
     ISchedulerAppointment Appointment { get; }
+
+    /// <summary>
+    /// What a view on a page is matched by when the page is laid out again.
+    /// </summary>
+    /// <remarks>
+    /// The appointment's key wherever an appointment is placed once per page. A multi-day all-day
+    /// appointment is placed once per week row of a month and once per day of an agenda, so its pieces
+    /// add where they sit to the key — otherwise reconciliation would see two views showing one key,
+    /// which it treats as out of contract and hands one of them back.
+    /// </remarks>
+    object Identity => Appointment.Key;
 }
 
 /// <summary>

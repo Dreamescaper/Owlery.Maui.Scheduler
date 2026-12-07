@@ -90,7 +90,9 @@ public sealed class AppointmentBox : Border
         subjectLabel.Text = $"{appointment.Subject} · {appointment.Person}";
 
         detailLabel.TextColor = ink;
-        detailLabel.Text = $"{appointment.Start:HH:mm}–{appointment.End:HH:mm}";
+        // An all-day bar sits in the strip above the hours, which is one short line tall — the
+        // subject is all that fits, and a time would be midnight to midnight.
+        detailLabel.Text = appointment.IsAllDay ? "All day" : $"{appointment.Start:HH:mm}–{appointment.End:HH:mm}";
 
         lockLabel.IsVisible = appointment.IsLocked;
     }

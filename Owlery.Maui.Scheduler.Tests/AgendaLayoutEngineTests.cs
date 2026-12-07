@@ -272,4 +272,61 @@ public class AgendaLayoutEngineTests
             Assert.That(AgendaLayoutEngine.IndexAt(rows, layout.ContentHeight + 100), Is.EqualTo(rows.Count));
         });
     }
+
+    [Test]
+    public void An_all_day_appointment_has_a_row_on_every_day_it_covers()
+    {
+        var holiday = TestAppointment.AllDay(Day(8, 24), 3, "holiday");
+        var layout = Layout(holiday);
+
+        Assert.That(
+            Of(layout, AgendaRowKind.Appointment).Select(row => row.Date),
+            Is.EqualTo(new[] { new DateOnly(2026, 8, 24), new DateOnly(2026, 8, 25), new DateOnly(2026, 8, 26) }));
+    }
+
+    [Test]
+    public void All_day_rows_come_before_the_day_s_timed_ones()
+    {
+        var layout = Layout(
+            TestAppointment.At(Day(8, 24), "06:00", 1, "early"),
+            TestAppointment.AllDay(Day(8, 24), 1, "all-day"));
+
+        Assert.That(
+            Of(layout, AgendaRowKind.Appointment).Select(row => row.Appointment!.Subject),
+            Is.EqualTo(new[] { "all-day", "early" }));
+    }
+
+    [Test]
+    public void A_multi_day_appointment_is_counted_once_by_its_week_and_month()
+    {
+        var layout = Layout(
+            TestAppointment.AllDay(Day(8, 24), 3, "holiday"),
+            TestAppointment.At(Day(8, 25), "10:00", 1, "timed"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Of(layout, AgendaRowKind.WeekSection).Single().DayCount, Is.EqualTo(2));
+            Assert.That(
+                Of(layout, AgendaRowKind.MonthSection).Single(row => row.Date.Month == 8).DayCount,
+                Is.EqualTo(2));
+
+            // The marker beside a day counts what is on that day, the holiday included.
+            Assert.That(
+                Of(layout, AgendaRowKind.Appointment).First(row => row.Date == new DateOnly(2026, 8, 25)).DayCount,
+                Is.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public void Each_day_s_row_of_a_multi_day_appointment_is_its_own_placement()
+    {
+        var layout = Layout(TestAppointment.AllDay(Day(8, 24), 2, "holiday"));
+
+        Assert.That(
+            Of(layout, AgendaRowKind.Appointment)
+                .Select(row => ((IAppointmentPlacement)row.Placement).Identity)
+                .Distinct()
+                .Count(),
+            Is.EqualTo(2));
+    }
 }

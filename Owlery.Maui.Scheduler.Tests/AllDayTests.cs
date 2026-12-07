@@ -1,0 +1,263 @@
+using Owlery.Maui.Scheduler.Internal;
+
+namespace Owlery.Maui.Scheduler.Tests;
+
+/// <summary>
+/// All-day appointments as the control shows them: the timeline's strip, a month's bars and an
+/// agenda's rows.
+/// </summary>
+[TestFixture]
+public class AllDayTests
+{
+    private static readonly DateTime Monday = new(2026, 8, 24);
+    private const int CentreSlot = 1;
+
+    private static double OneLineStrip => SchedulerGeometry.AllDayStripHeight(1);
+
+    [Test]
+    public void A_week_with_nothing_all_day_has_no_strip()
+    {
+        var harness = new SchedulerHarness(Monday, [TestAppointment.At(Monday, "10:00", 1)]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.AllDayBars, Is.Empty);
+            Assert.That(harness.HeaderStripHeight, Is.EqualTo(harness.Scheduler.HeaderHeight));
+        });
+    }
+
+    [Test]
+    public void An_all_day_appointment_is_a_bar_beneath_the_headers_and_not_on_the_grid()
+    {
+        var harness = new SchedulerHarness(
+            Monday,
+            [TestAppointment.AllDay(Monday.AddDays(1), 2, "holiday"), TestAppointment.At(Monday, "10:00", 1, "timed")]);
+
+        var bar = harness.AllDayBars.Single();
+        var bounds = harness.BoundsOf(bar);
+        var column = harness.PageStride / 7;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(((ISchedulerAppointment)bar.BindingContext).Subject, Is.EqualTo("holiday"));
+            Assert.That(harness.VisibleAppointments.Select(v => ((ISchedulerAppointment)v.BindingContext).Subject),
+                Is.EqualTo(new[] { "timed" }));
+
+            Assert.That(harness.HeaderStripHeight, Is.EqualTo(harness.Scheduler.HeaderHeight + OneLineStrip));
+            Assert.That(bounds.Y, Is.GreaterThanOrEqualTo(harness.Scheduler.HeaderHeight));
+            Assert.That(bounds.X, Is.EqualTo(CentreSlot * harness.PageStride + column).Within(2));
+            Assert.That(bounds.Width, Is.EqualTo(2 * column).Within(2));
+            Assert.That(harness.OrphanedAppointments, Is.Empty);
+        });
+    }
+
+    [Test]
+    public void The_strip_is_as_tall_as_the_busiest_of_the_three_pages()
+    {
+        // Two lines next week, none this week: the strip keeps room for both while next week is one
+        // swipe away, so letting go of a swipe does not move the grid under the finger.
+        var harness = new SchedulerHarness(
+            Monday,
+            [TestAppointment.AllDay(Monday.AddDays(7), 1, "a"), TestAppointment.AllDay(Monday.AddDays(7), 1, "b")]);
+
+        Assert.That(harness.HeaderStripHeight,
+            Is.EqualTo(harness.Scheduler.HeaderHeight + SchedulerGeometry.AllDayStripHeight(2)));
+    }
+
+    [Test]
+    public void The_strip_closes_when_the_last_all_day_appointment_goes()
+    {
+        var harness = new SchedulerHarness(Monday, [TestAppointment.AllDay(Monday, 1)]);
+
+        harness.Scheduler.ItemsSource = [TestAppointment.At(Monday, "10:00", 1)];
+        harness.Dispatcher.RunPendingDispatches();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.AllDayBars, Is.Empty);
+            Assert.That(harness.HeaderStripHeight, Is.EqualTo(harness.Scheduler.HeaderHeight));
+        });
+    }
+
+    [Test]
+    public void Tapping_a_bar_reports_the_appointment_and_not_the_day()
+    {
+        var holiday = TestAppointment.AllDay(Monday.AddDays(1), 2, "holiday");
+        var harness = new SchedulerHarness(Monday, [holiday]);
+
+        harness.TapAllDay(CentreSlot, 2, 0);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.AppointmentTaps.Single().Appointment, Is.SameAs(holiday));
+            Assert.That(harness.HeaderTaps, Is.Empty);
+        });
+    }
+
+    [Test]
+    public void Tapping_the_strip_beside_a_bar_reports_that_day()
+    {
+        var harness = new SchedulerHarness(Monday, [TestAppointment.AllDay(Monday.AddDays(1), 1)]);
+
+        harness.TapAllDay(CentreSlot, 4, 0);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.AppointmentTaps, Is.Empty);
+            Assert.That(harness.HeaderTaps.Single().Date.WallClock, Is.EqualTo(Monday.AddDays(4)));
+        });
+    }
+
+    [Test]
+    public void Tapping_the_day_name_above_a_bar_still_reports_the_day()
+    {
+        var harness = new SchedulerHarness(Monday, [TestAppointment.AllDay(Monday, 7)]);
+
+        harness.TapHeader(CentreSlot, 3);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.AppointmentTaps, Is.Empty);
+            Assert.That(harness.HeaderTaps.Single().Date.WallClock, Is.EqualTo(Monday.AddDays(3)));
+        });
+    }
+
+    [Test]
+    public void A_bar_on_the_grid_cannot_be_pressed_as_an_appointment()
+    {
+        // A tap at midday on its day reaches the empty cell, not the all-day appointment, which is
+        // not on the grid at all.
+        var harness = new SchedulerHarness(Monday, [TestAppointment.AllDay(Monday.AddDays(2), 1)]);
+
+        harness.Tap(harness.PageStride * CentreSlot + harness.PageStride / 7 * 2.5, harness.GutterYAt(TimeSpan.FromHours(12)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.AppointmentTaps, Is.Empty);
+            Assert.That(harness.CellTaps, Has.Count.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public void Bars_travel_with_their_week_when_it_is_swiped()
+    {
+        var harness = new SchedulerHarness(
+            Monday,
+            [TestAppointment.AllDay(Monday, 1, "this"), TestAppointment.AllDay(Monday.AddDays(7), 1, "next")]);
+
+        harness.SwipeToPage(2);
+
+        var centre = harness.AllDayBars
+            .Where(bar => harness.BoundsOf(bar).X >= harness.PageStride && harness.BoundsOf(bar).X < 2 * harness.PageStride)
+            .Select(bar => ((ISchedulerAppointment)bar.BindingContext).Subject);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(centre, Is.EqualTo(new[] { "next" }));
+            Assert.That(harness.OrphanedAppointments, Is.Empty);
+        });
+    }
+
+    [Test]
+    public void Refreshing_with_equivalent_data_keeps_each_bar_on_its_view()
+    {
+        TestAppointment[] Items() =>
+        [
+            TestAppointment.AllDay(Monday, 2, "a"),
+            TestAppointment.AllDay(Monday.AddDays(3), 1, "b")
+        ];
+
+        var harness = new SchedulerHarness(Monday, Items());
+        var before = harness.AllDayBars.ToDictionary(bar => ((ISchedulerAppointment)bar.BindingContext).Subject!);
+
+        harness.Scheduler.ItemsSource = Items();
+        harness.Dispatcher.RunPendingDispatches();
+
+        var after = harness.AllDayBars.ToDictionary(bar => ((ISchedulerAppointment)bar.BindingContext).Subject!);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(after["a"], Is.SameAs(before["a"]));
+            Assert.That(after["b"], Is.SameAs(before["b"]));
+        });
+    }
+
+    [Test]
+    public void Leaving_the_timeline_takes_the_bars_and_the_strip_with_it()
+    {
+        var harness = new SchedulerHarness(Monday, [TestAppointment.AllDay(Monday, 1)]);
+
+        harness.Scheduler.ViewMode = SchedulerViewMode.Month;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.AllDayBars, Is.Empty);
+            Assert.That(harness.HeaderStripHeight, Is.EqualTo(harness.Scheduler.HeaderHeight));
+            Assert.That(harness.OrphanedAppointments, Is.Empty);
+        });
+    }
+
+    [Test]
+    public void An_all_day_appointment_is_described_by_its_dates()
+    {
+        var harness = new SchedulerHarness(Monday, [TestAppointment.AllDay(Monday, 3, "holiday")]);
+        var culture = System.Globalization.CultureInfo.CurrentUICulture;
+
+        Assert.That(
+            SchedulerHarness.DescriptionOf(harness.AllDayBars.Single()),
+            Is.EqualTo($"holiday, {Monday.ToString("D", culture)} - {Monday.AddDays(2).ToString("D", culture)}"));
+    }
+
+    [Test]
+    public void A_month_draws_every_piece_of_a_bar_that_crosses_a_week()
+    {
+        // Saturday to Tuesday crosses from one row to the next: two pieces of one appointment on one
+        // page. Matched by key alone, reconciliation would treat the second as a duplicate and drop it.
+        var weekend = TestAppointment.AllDay(Monday.AddDays(5), 4, "long weekend");
+        var harness = new SchedulerHarness(Monday, [weekend], viewMode: SchedulerViewMode.Month);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.CentrePageAppointments, Has.Count.EqualTo(2));
+            Assert.That(harness.OrphanedAppointments, Is.Empty);
+        });
+
+        AssertRefreshRebindsNothing(harness, [weekend]);
+    }
+
+    /// <summary>
+    /// Hands the same instances over again and checks that no view was unbound and bound back.
+    /// </summary>
+    /// <remarks>
+    /// Counting or identifying views cannot see a piece matched wrongly: the duplicate goes back to
+    /// the pool and is rented straight out again, so the same views come back. The round trip is what
+    /// shows — it clears the binding and sets it again, a repaint for nothing.
+    /// </remarks>
+    private static void AssertRefreshRebindsNothing(SchedulerHarness harness, ISchedulerAppointment[] items)
+    {
+        var before = harness.VisibleAppointments.ToDictionary(view => view, view => view.BindingChanges);
+
+        harness.Scheduler.ItemsSource = items;
+        harness.Dispatcher.RunPendingDispatches();
+
+        Assert.That(
+            harness.VisibleAppointments.Select(view => view.BindingChanges - before.GetValueOrDefault(view)),
+            Has.All.Zero);
+    }
+
+    [Test]
+    public void An_agenda_lists_a_multi_day_appointment_on_each_of_its_days()
+    {
+        var holiday = TestAppointment.AllDay(Monday, 3, "holiday");
+        var harness = new SchedulerHarness(Monday, [holiday], viewMode: SchedulerViewMode.Agenda);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.VisibleAppointments, Has.Count.EqualTo(3));
+            Assert.That(harness.VisibleAppointments.Select(v => harness.BoundsOf(v).Y).Distinct().Count(), Is.EqualTo(3));
+            Assert.That(harness.OrphanedAppointments, Is.Empty);
+        });
+
+        AssertRefreshRebindsNothing(harness, [holiday]);
+    }
+}

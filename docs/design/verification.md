@@ -546,3 +546,16 @@ than shown failing and then passing; the host app on Android, whose emulator had
 left to install the build, so whether MAUI 11 replaces the platform view on a flyout visit there is
 unknown; and a physical device.
 
+
+### All-day strip on iOS (§23)
+
+Checked on an iPhone 17 Pro simulator, iOS 26.5, with the sample's generated data at 100 a month. A
+week with two all-day appointments — Monday to Wednesday and Friday to Saturday — drew one line of
+strip beneath the day headers, each bar spanning exactly its columns, the time-zone label still level
+with the day headers rather than sinking beside the strip, and the rule beneath the strip drawn. The
+hours start below it and scroll under it.
+
+**Not yet checked on a device:** a tap on a bar (`adb shell input tap` on Android, per §15 — not
+`maui devflow ui tap`), the strip growing or shrinking as a swipe settles, a navigation slide onto a
+week with more all-day lines, the `+N` count, the month's bars and the agenda's repeated rows, and
+anything on Android. The headless suite covers the arithmetic and the reconciliation of all of them.

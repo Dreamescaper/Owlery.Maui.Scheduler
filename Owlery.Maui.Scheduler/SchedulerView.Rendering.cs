@@ -209,8 +209,10 @@ public partial class SchedulerView
         reusableByKey.Clear();
         var available = reusableByKey;
 
-        foreach (var view in slot.Views)
+        for (var i = 0; i < slot.Views.Count; i++)
         {
+            var view = slot.Views[i];
+
             if (!appointmentsByView.TryGetValue(view, out var bound))
             {
                 // On a page but bound to nothing, so no position can claim it and the clear below is
@@ -220,13 +222,18 @@ public partial class SchedulerView
                 continue;
             }
 
+            // Matched by what the view was placed as, which is its appointment's key unless the
+            // appointment is in several pieces on this page — see IAppointmentPlacement.Identity.
+            // The two lists are parallel, which DetachFromSlot keeps true.
+            var identity = i < slot.Positions.Count ? slot.Positions[i].Identity : bound.Key;
+
             // Two views on one page showing the same key is out of contract (section 9), but the
             // dictionary would quietly drop whichever came first — leaving it visible, owned by no
             // page, and drifting over whatever scrolled past. Hand it straight back instead.
-            if (available.TryGetValue(bound.Key, out var displaced))
+            if (available.TryGetValue(identity, out var displaced))
                 Discard(displaced);
 
-            available[bound.Key] = view;
+            available[identity] = view;
         }
 
         reusableArrangedViews.Clear();
@@ -241,7 +248,7 @@ public partial class SchedulerView
 
         foreach (var position in positions)
         {
-            if (!available.Remove(position.Appointment.Key, out var view))
+            if (!available.Remove(position.Identity, out var view))
                 gaps++;
 
             arranged.Add(view!);
@@ -326,7 +333,101 @@ public partial class SchedulerView
         slot.Views.AddRange(arranged);
 
         PopulateSections(slot, slotIndex);
+        PopulateAllDay(slot, slotIndex);
         MeasureAgendaRows(slot, slotIndex);
+    }
+
+    /// <summary>
+    /// Places a page's bars in the timeline's all-day strip, and resizes the strip to suit.
+    /// </summary>
+    /// <remarks>
+    /// The same reconciliation as the hour grid's, by appointment key, in miniature: a strip holds a
+    /// handful of bars, so the surplus is reused in order without the passes that keep a busy grid's
+    /// layout writes down.
+    /// </remarks>
+    private void PopulateAllDay(PageSlot slot, int slotIndex)
+    {
+        if (ViewMode is not SchedulerViewMode.Timeline
+            || AppointmentTemplate is null
+            || ItemsSource is null
+            || geometry.ViewportWidth <= 0)
+        {
+            ReleaseAllDayViews(slot);
+            UpdateAllDayStrip();
+            return;
+        }
+
+        var layout = timelineSurface.LayoutAllDay(LayoutItems(), slot.PageStart);
+
+        slot.AllDayLines = layout.Lines;
+        slot.AllDayOverflow = layout.OverflowByDay;
+
+        reusableByKey.Clear();
+        var available = reusableByKey;
+
+        foreach (var view in slot.AllDayViews)
+        {
+            if (!appointmentsByView.TryGetValue(view, out var bound) || !available.TryAdd(bound.Key, view))
+                DiscardAllDay(view);
+        }
+
+        reusableArrangedViews.Clear();
+        var arranged = reusableArrangedViews;
+
+        foreach (var position in layout.Placements)
+        {
+            available.Remove(position.Identity, out var view);
+            arranged.Add(view!);
+        }
+
+        // What no bar recognised fills the gaps before anything is rented.
+        using var surplus = available.Values.GetEnumerator();
+        allDayPool.Template ??= AppointmentTemplate;
+
+        slot.AllDayPositions.Clear();
+        slot.AllDayViews.Clear();
+
+        for (var i = 0; i < arranged.Count; i++)
+        {
+            var view = arranged[i] ?? (surplus.MoveNext() ? surplus.Current : allDayPool.Rent());
+
+            if (view is null)
+                break;
+
+            BindAppointmentView(view, layout.Placements[i], slot, slotIndex);
+
+            // Not on the scrolling surface, so not a slot's in the sense a drag means.
+            slotsByView.Remove(view);
+
+            slot.AllDayViews.Add(view);
+            slot.AllDayPositions.Add(layout.Placements[i]);
+        }
+
+        while (surplus.MoveNext())
+            DiscardAllDay(surplus.Current);
+
+        UpdateAllDayStrip();
+    }
+
+    /// <summary>
+    /// Sizes the strip to the tallest of the three pages, so it holds still while they are swiped.
+    /// </summary>
+    /// <remarks>
+    /// All three pages share one header strip, and the neighbours are on screen for the length of a
+    /// swipe. Sizing to the centre page alone would change its height at the moment a swipe settled,
+    /// moving the whole grid under the finger that had just let go.
+    /// </remarks>
+    private void UpdateAllDayStrip()
+    {
+        var lines = 0;
+
+        foreach (var page in slots)
+            lines = Math.Max(lines, page.AllDayLines);
+
+        var height = ViewMode is SchedulerViewMode.Timeline ? SchedulerGeometry.AllDayStripHeight(lines) : 0;
+
+        allDayStripHeight = height;
+        ApplyHeaderStripHeight();
     }
 
     /// <summary>Gives each gap a surplus view already standing at the gap's bounds.</summary>
@@ -575,6 +676,9 @@ public partial class SchedulerView
                 foreach (var view in slot.Views)
                     yield return view;
 
+                foreach (var view in slot.AllDayViews)
+                    yield return view;
+
                 foreach (var view in slot.SectionViews)
                     yield return view;
             }
@@ -642,11 +746,18 @@ public partial class SchedulerView
         // instance and describedByView says why that is enough.
         if (!describedByView.TryGetValue(view, out var described) || !ReferenceEquals(described, appointment))
         {
-            SetAppointmentSemantics(
-                view,
-                appointment.StartIn(TimeZone),
-                appointment.EndIn(TimeZone),
-                appointment.Subject);
+            if (appointment.IsAllDay)
+            {
+                SetAllDaySemantics(view, appointment);
+            }
+            else
+            {
+                SetAppointmentSemantics(
+                    view,
+                    appointment.StartIn(TimeZone),
+                    appointment.EndIn(TimeZone),
+                    appointment.Subject);
+            }
 
             describedByView[view] = appointment;
         }
@@ -669,6 +780,46 @@ public partial class SchedulerView
             : $"{subject}, {day}, {range}");
     }
 
+    /// <summary>
+    /// Describes an all-day appointment by its dates alone.
+    /// </summary>
+    /// <remarks>
+    /// No times, because it has none, and no words of the control's own: the dates are the culture's,
+    /// and that is all that separates this from a timed description.
+    /// </remarks>
+    private static void SetAllDaySemantics(View view, ISchedulerAppointment appointment)
+    {
+        var culture = CultureInfo.CurrentUICulture;
+        var (first, last) = AppointmentTime.DaysOf(appointment);
+        var days = first == last
+            ? first.ToString("D", culture)
+            : $"{first.ToString("D", culture)} - {last.ToString("D", culture)}";
+
+        SemanticProperties.SetDescription(view, string.IsNullOrEmpty(appointment.Subject)
+            ? days
+            : $"{appointment.Subject}, {days}");
+    }
+
+    /// <summary>Forgets an all-day bar and hands it back to the strip's own pool.</summary>
+    private void DiscardAllDay(View view)
+    {
+        appointmentsByView.Remove(view);
+        describedByView.Remove(view);
+        slotsByView.Remove(view);
+        allDayPool.Return(view);
+    }
+
+    private void ReleaseAllDayViews(PageSlot slot)
+    {
+        foreach (var view in slot.AllDayViews)
+            DiscardAllDay(view);
+
+        slot.AllDayViews.Clear();
+        slot.AllDayPositions.Clear();
+        slot.AllDayLines = 0;
+        slot.AllDayOverflow = [];
+    }
+
     /// <summary>Forgets a view and hands it back to the pool.</summary>
     private void Discard(View view)
     {
@@ -685,6 +836,7 @@ public partial class SchedulerView
 
         slot.Views.Clear();
         ReleaseSectionViews(slot);
+        ReleaseAllDayViews(slot);
     }
 
     private void UpdateSlotHeader(PageSlot slot, int slotIndex)
@@ -769,6 +921,9 @@ public partial class SchedulerView
         var offset = slotIndex * ActiveGeometry.PageSpan;
 
         foreach (var view in slot.Views)
+            view.TranslationX = offset;
+
+        foreach (var view in slot.AllDayViews)
             view.TranslationX = offset;
 
         slot.Header.TranslationX = offset;

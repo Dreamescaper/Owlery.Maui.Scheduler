@@ -579,6 +579,21 @@ internal sealed class SchedulerHarness
     public void TapHeader(int slotIndex, int dayIndex) =>
         SendTap(headerStrip!, new Point(HeaderXAt(slotIndex, dayIndex), Scheduler.HeaderHeight / 2));
 
+    /// <summary>The bars in the timeline's all-day strip, which live on the header strip, not the surface.</summary>
+    public IReadOnlyList<TestAppointmentView> AllDayBars =>
+        headerStrip is null ? [] : [.. headerStrip.OfType<TestAppointmentView>().Where(view => view.IsVisible)];
+
+    /// <summary>How tall the header strip asks to be — the day headers plus the all-day strip.</summary>
+    public double HeaderStripHeight => headerStrip!.HeightRequest;
+
+    /// <summary>Taps a line of the all-day strip, in a column addressed like <see cref="TapHeader"/>.</summary>
+    public void TapAllDay(int slotIndex, int dayIndex, int line) =>
+        SendTap(headerStrip!, new Point(
+            HeaderXAt(slotIndex, dayIndex),
+            Scheduler.HeaderHeight + SchedulerGeometry.AllDayLineGap
+                + line * (SchedulerGeometry.AllDayLineHeight + SchedulerGeometry.AllDayLineGap)
+                + SchedulerGeometry.AllDayLineHeight / 2));
+
     /// <summary>Taps the hour gutter level with a time.</summary>
     public void TapGutter(TimeSpan time) => TapGutterAt(GutterYAt(time));
 

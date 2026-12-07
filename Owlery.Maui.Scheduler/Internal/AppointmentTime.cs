@@ -33,6 +33,28 @@ internal static class AppointmentTime
         In(appointment.End, appointment.TimeZone, view);
 
     /// <summary>
+    /// The calendar dates an all-day appointment covers, first and last inclusive.
+    /// </summary>
+    /// <remarks>
+    /// The other half of interpreting a host's values, and deliberately not routed through
+    /// <see cref="In"/>: an all-day appointment names dates, not instants, so its kind and zone are
+    /// ignored and nothing is converted. <see cref="ISchedulerAppointment.End"/> is exclusive at
+    /// midnight and inclusive otherwise; an end on or before the start is a single day. See
+    /// <see cref="ISchedulerAppointment.IsAllDay"/> for the rule as a host reads it.
+    /// </remarks>
+    public static (DateOnly First, DateOnly Last) DaysOf(ISchedulerAppointment appointment)
+    {
+        var first = DateOnly.FromDateTime(appointment.Start);
+        var end = appointment.End;
+        var last = DateOnly.FromDateTime(end);
+
+        if (end.TimeOfDay == TimeSpan.Zero)
+            last = last.AddDays(-1);
+
+        return (first, last < first ? first : last);
+    }
+
+    /// <summary>
     /// Resolves one value against the rules above, as wall-clock in <paramref name="view"/> with
     /// <see cref="DateTimeKind.Unspecified"/>.
     /// </summary>

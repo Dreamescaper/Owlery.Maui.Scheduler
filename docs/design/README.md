@@ -16,7 +16,7 @@ still resolves. They are grouped by subject rather than renumbered.
 | [Paging](paging.md) | §2–4 — the three-slot ring buffer, detecting the end of a swipe, rotating positions |
 | [Appointment views and the pool](appointment-views.md) | §5–6 — one shared layer, pooling, reconciliation, identity, one template |
 | [The drawn grid, and where scrolling lives](grid-and-scrolling.md) | §7–8, §22 — the canvas instead of cell views, the vertical scroll outside the pager, re-asking for an offset the platform clamped |
-| [Data and layout](data-and-layout.md) | §9–10 — the data contract, overlap packing |
+| [Data and layout](data-and-layout.md) | §9–10, §23 — the data contract, overlap packing, all-day appointments |
 | [Interaction](interaction.md) | §11–12 — long-press-to-drag, edge paging, cell and chrome taps |
 | [Accessibility](accessibility.md) | §13 — what a screen reader can reach, and what it deliberately cannot |
 | [The page surface seam](surface-seam.md) | §17 — what the three surfaces share and where they part company |
@@ -36,8 +36,9 @@ The following are absent by design, not by oversight:
 
 - **Multi-week grid view.** Day, three-day, week, month and agenda surfaces are supported; a grid
   spanning an arbitrary number of weeks is not.
-- **All-day / multi-day appointments.** There is no all-day row; an appointment is clipped to its
-  starting day.
+- **Timed appointments across midnight.** A timed appointment is clipped to the day it starts; only
+  all-day appointments span days ([section 23](data-and-layout.md)).
+- **Dragging an all-day appointment.** It can be tapped, not moved ([section 23](data-and-layout.md)).
 - **Resizing an appointment by dragging its edges.**
 - **Releasing template roots.** Bounded by BlazorBindings, not by this control — see
   [section 6](appointment-views.md).
