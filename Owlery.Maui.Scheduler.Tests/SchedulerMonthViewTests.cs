@@ -385,4 +385,23 @@ public class SchedulerMonthViewTests
 
         Assert.That(recording.Strings, Has.None.EndsWith("more"));
     }
+
+    [Test]
+    public void A_change_that_only_moves_a_count_still_repaints_it()
+    {
+        // The chips a crowded cell shows can stay exactly as they were while the number behind its
+        // marker changes — one more appointment late in the day. Nothing then repaints the grid on its
+        // own, so the marker kept the old count until something unrelated did.
+        var day = new DateTime(2026, 8, 12);
+        TestAppointment[] Crowded(int count) =>
+            [.. Enumerable.Range(0, count).Select(n => TestAppointment.At(day, $"{8 + n:00}:00", 1, $"a{n}"))];
+
+        var harness = new SchedulerHarness(day, Crowded(10), viewMode: SchedulerViewMode.Month);
+        var repaints = harness.RecordSurfaceRepaints();
+
+        harness.Scheduler.ItemsSource = Crowded(11);
+        harness.Dispatcher.RunPendingDispatches();
+
+        Assert.That(repaints.Count(nameof(IGraphicsView.Invalidate)), Is.GreaterThan(0));
+    }
 }

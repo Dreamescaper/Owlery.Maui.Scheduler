@@ -933,6 +933,11 @@ public partial class SchedulerView
 
         for (var i = 0; i < slots.Length; i++)
             PopulateSlot(slots[i], i);
+
+        // The drawable paints from what the pages just recorded — a month's "+N more" counts — and a
+        // change can move a count while leaving every view on screen exactly as it was, so nothing
+        // else would ask for the repaint.
+        gridView.Invalidate();
     }
 
     /// <summary>
