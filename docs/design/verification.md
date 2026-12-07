@@ -555,7 +555,14 @@ strip beneath the day headers, each bar spanning exactly its columns, the time-z
 with the day headers rather than sinking beside the strip, and the rule beneath the strip drawn. The
 hours start below it and scroll under it.
 
+Swiping a one-day view across the strip opening and closing, with real touches from `axe swipe` and
+recorded with `axe record-video` at 30 fps: the strip opened on settling onto a day with an all-day
+appointment and closed on settling onto one without, and in every frame the gutter's hour labels stayed
+at the same height on screen — the scroll and the header's new height landed in the same frame both
+ways. A day beside an all-day one showed no strip. `xcrun simctl io recordVideo` is no use for this:
+it writes a frame only when the screen changes, and loses the last ones when stopped.
+
 **Not yet checked on a device:** a tap on a bar (`adb shell input tap` on Android, per §15 — not
-`maui devflow ui tap`), the strip growing or shrinking as a swipe settles, a navigation slide onto a
+`maui devflow ui tap`), the strip closing while scrolled to the top of the day, a navigation slide onto a
 week with more all-day lines, the `+N` count, the month's bars and the agenda's repeated rows, and
 anything on Android. The headless suite covers the arithmetic and the reconciliation of all of them.

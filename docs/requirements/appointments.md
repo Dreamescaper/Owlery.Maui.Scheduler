@@ -71,11 +71,12 @@ in place while the hours scroll beneath it.
 otherwise in the host's order, each on the highest line free across all of its days. A bar keeps one
 line along its whole length.
 
-**APT-22** The strip is only as tall as it needs to be, and takes no space at all when nothing
-all-day is in reach. "In reach" is the visible days and their immediate neighbours, so the height
-does not change while a swipe is in progress or as it settles. It can change once a page change has
-settled, as the next neighbour comes into reach, and the hours then move up or down by that much; a
-drag in progress keeps tracking the time under the finger rather than the one it was over before.
+**APT-22** The strip is only as tall as the days on screen need, and takes no space at all when none
+of them has anything all-day; days off screen, including the ones a swipe would bring in, do not
+count. Its height changes as a swipe or navigation settles. When it does, the hours stay where they
+were on screen: the strip covers the top of them rather than pushing them down. The one exception is
+a strip closing while the timeline is scrolled to within its height of the top of the day, where the
+hours move down by the difference. A drag in progress keeps tracking the time under the finger.
 
 **APT-23** The strip is at most three lines tall. A day with more than fits gives its last line to a
 count of what is not shown, and a bar that cannot be shown on every one of its days is not shown at

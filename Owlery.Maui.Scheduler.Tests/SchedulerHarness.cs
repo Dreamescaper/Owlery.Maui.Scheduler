@@ -586,6 +586,20 @@ internal sealed class SchedulerHarness
     /// <summary>How tall the header strip asks to be — the day headers plus the all-day strip.</summary>
     public double HeaderStripHeight => headerStrip!.HeightRequest;
 
+    /// <summary>
+    /// Lays the control out again at the same size, as the platform does on the pass after a
+    /// height request changes — which is when a resized header reaches the body below it.
+    /// </summary>
+    public void Relayout()
+    {
+        ((IView)Scheduler).Measure(ViewWidth, ViewHeight);
+        ((IView)Scheduler).Arrange(new Rect(0, 0, ViewWidth, ViewHeight));
+
+        // Without handlers the arrange stops at the control, so the body below the header is placed
+        // here the way the platform places it.
+        ((IView)timelineScroll).Arrange(new Rect(0, HeaderStripHeight, ViewWidth, ViewHeight - HeaderStripHeight));
+    }
+
     /// <summary>Taps a line of the all-day strip, in a column addressed like <see cref="TapHeader"/>.</summary>
     public void TapAllDay(int slotIndex, int dayIndex, int line) =>
         SendTap(headerStrip!, new Point(

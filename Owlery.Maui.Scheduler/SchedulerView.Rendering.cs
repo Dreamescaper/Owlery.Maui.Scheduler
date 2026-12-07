@@ -409,36 +409,24 @@ public partial class SchedulerView
         UpdateAllDayStrip();
     }
 
-    /// <summary>
-    /// Sizes the strip to the tallest of the three pages, so it holds still while they are swiped.
-    /// </summary>
+    /// <summary>Sizes the strip to the page on screen, so it is empty exactly when that page is.</summary>
     /// <remarks>
-    /// All three pages share one header strip, and the neighbours are on screen for the length of a
-    /// swipe. Sizing to the centre page alone would change its height at the moment a swipe settled,
-    /// moving the whole grid under the finger that had just let go.
+    /// The neighbours do not count: sizing to them reserved an empty strip on a day with nothing
+    /// all-day, because the day beside it had something. The price is that the height changes as a
+    /// swipe settles; <see cref="HoldHoursAcrossStripChange"/> keeps the hours still on screen when
+    /// it does, and a neighbour's bars are clipped to the strip until their page is the one showing.
     /// </remarks>
     private void UpdateAllDayStrip()
     {
-        var lines = 0;
-
-        foreach (var page in slots)
-            lines = Math.Max(lines, page.AllDayLines);
-
+        var lines = slots[1].AllDayLines;
         var height = ViewMode is SchedulerViewMode.Timeline ? SchedulerGeometry.AllDayStripHeight(lines) : 0;
-        var grownBy = height - allDayStripHeight;
+
+        // Owed to the scroll once the body has actually been resized, which is a layout pass away.
+        if (initialised && ViewMode is SchedulerViewMode.Timeline)
+            pendingStripShift += height - allDayStripHeight;
 
         allDayStripHeight = height;
         ApplyHeaderStripHeight();
-
-        // Paging during a drag brings a new neighbour into reach, which can resize the strip and so
-        // move the hours down or up beneath a finger that has not moved. Touch points arrive in the
-        // timeline's own coordinates, so the finger is now over a time earlier or later by exactly
-        // that much — the same correction edge scrolling makes.
-        if (dragArmed && Math.Abs(grownBy) >= 0.5)
-        {
-            lastDragPoint = new Point(lastDragPoint.X, lastDragPoint.Y - grownBy);
-            UpdateDragPosition(lastDragPoint);
-        }
     }
 
     /// <summary>Gives each gap a surplus view already standing at the gap's bounds.</summary>

@@ -186,17 +186,24 @@ because renting a view across two parents would reparent it on every rotation. T
 grid walks `Views` in surface space. `ShiftSlot`, `ApplyDayWidth` and `PlacedViews` each cover them, so
 the rule that every drawn view belongs to a page (§6) holds for them too.
 
-**Its height.** The strip is as tall as the busiest of the three rendered pages needs, not the centre
-page. The neighbours are on screen for the length of a swipe; sizing to the centre alone would change
-the header's height at the instant a swipe settled and move the grid under the finger that had just
-let go. It does still change after a rotation, when the page newly brought into reach is busier or
-quieter than the one released; that is the price of not reserving the strip on every page. The
-hours below move by the difference, and a drag that paged by holding an edge is the one place this
-matters to input: `UpdateAllDayStrip` shifts the stored drag point by the same amount, as edge
-scrolling does, so the drop target stays under the finger. It is capped at
-`SchedulerGeometry.MaxAllDayLines`, three, because its height comes out of the hours below rather
-than scrolling with them, and an uncapped strip on a phone could leave no timeline
-at all. Overflow is drawn as a bare `+N`: a timeline column can be a seventh of a phone, where the
+**Its height.** The strip is as tall as the page on screen needs. Sizing it to the busiest of the
+three rendered pages was tried first, so that its height would hold still while a swipe showed two
+pages at once; it reserved an empty strip over a day with nothing all-day whenever the day beside it
+had something, which read as a bug. So the height changes as a swipe settles, and a neighbour's bars
+are clipped to the strip until their page is the one showing.
+
+What makes that acceptable is that the hours do not move. The strip comes out of the body's height,
+and `HoldHoursAcrossStripChange` scrolls the timeline by exactly what the strip grew, so every hour
+stays where it was on screen and the strip covers the top of the day instead of pushing it down. The
+scroll has to land in the same frame as the header's new height, and the two arrive differently: the
+height on the next layout pass, a scroll at once. So the change is recorded where the strip is sized
+and applied from the body's own resize, which is that layout pass. A strip closing near the top of the
+day has less above it to give back than it took, so there the hours move by the shortfall — and a drag
+is corrected by that residue, since touch points arrive in the timeline's coordinates.
+
+The strip is capped at `SchedulerGeometry.MaxAllDayLines`, three, because its height comes out of
+the hours below rather than scrolling with them, and an uncapped strip on a phone could leave no
+timeline at all. Overflow is drawn as a bare `+N`: a timeline column can be a seventh of a phone, where the
 month's "+N more" does not fit.
 
 **A height change must not rebuild.** The strip changes the body's height, and a height change

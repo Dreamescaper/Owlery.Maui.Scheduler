@@ -113,6 +113,12 @@ public partial class SchedulerView : ContentView
 
     /// <summary>How tall the all-day strip beneath the day headers is right now; zero when it is empty.</summary>
     private double allDayStripHeight;
+
+    /// <summary>
+    /// How far the strip has grown since the body last took its height, and so how far the timeline
+    /// is to scroll when it does. See <see cref="HoldHoursAcrossStripChange"/>.
+    /// </summary>
+    private double pendingStripShift;
     private readonly CellSelectionOverlay cellSelection;
     private readonly PageSlot[] slots = new PageSlot[SchedulerGeometry.SlotCount];
     private readonly Dictionary<View, ISchedulerAppointment> appointmentsByView = [];
@@ -850,9 +856,52 @@ public partial class SchedulerView : ContentView
         // a busier week in: re-laying out all three pages for that would rebuild the pages mid-swipe
         // and cut a navigation slide short.
         if (initialised && widthUnchanged && ViewMode is SchedulerViewMode.Timeline)
+        {
+            HoldHoursAcrossStripChange();
             return;
+        }
 
         ApplyGeometry();
+    }
+
+    /// <summary>
+    /// Scrolls the timeline by however much the all-day strip grew, so the hours stay where they
+    /// were on screen and the strip covers the top of them rather than pushing them down.
+    /// </summary>
+    /// <remarks>
+    /// Run from the body's own resize rather than from where the strip changed. The header's new
+    /// height lands on the next layout pass, while a scroll lands at once; scrolling when the strip
+    /// changed would show the hours one frame out of place, and the resize is that same pass.
+    /// <para>
+    /// A shrinking strip near the top of the day has less above it to scroll back than it gave up,
+    /// so the hours move by the shortfall. A drag is told of exactly that residue: touch points
+    /// arrive in the timeline's own coordinates, so a finger that has not moved is over a time that
+    /// much earlier or later, the same correction edge scrolling makes. An offset still being asked
+    /// for wins outright — it is where the timeline is about to be anyway.
+    /// </para>
+    /// </remarks>
+    private void HoldHoursAcrossStripChange()
+    {
+        var grownBy = pendingStripShift;
+        pendingStripShift = 0;
+
+        if (Math.Abs(grownBy) < 0.5 || pendingTimelineScrollTarget is not null)
+            return;
+
+        var from = verticalScroll.ScrollY;
+        var furthest = Math.Max(0, geometry.ContentHeight - geometry.ViewportHeight);
+        var target = Math.Clamp(from + grownBy, 0, furthest);
+
+        if (Math.Abs(target - from) >= 0.5)
+            _ = verticalScroll.ScrollToAsync(0, target, false);
+
+        var residue = target - from - grownBy;
+
+        if (dragArmed && Math.Abs(residue) >= 0.5)
+        {
+            lastDragPoint = new Point(lastDragPoint.X, lastDragPoint.Y + residue);
+            UpdateDragPosition(lastDragPoint);
+        }
     }
 
     private static void OnGeometryChanged(BindableObject bindable, object oldValue, object newValue)
@@ -1045,6 +1094,9 @@ public partial class SchedulerView : ContentView
             : pageSurface.StartOfPage(DateOnly.FromDateTime(DisplayDate));
         RebuildAll(page);
         initialised = true;
+
+        // A full application settles its own scroll; nothing the rebuild did to the strip is owed.
+        pendingStripShift = 0;
 
         if (firstLayout && ViewMode is SchedulerViewMode.Agenda)
             ScrollAgendaToDate(DateOnly.FromDateTime(DisplayDate));

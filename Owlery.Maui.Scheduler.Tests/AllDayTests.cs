@@ -52,16 +52,41 @@ public class AllDayTests
     }
 
     [Test]
-    public void The_strip_is_as_tall_as_the_busiest_of_the_three_pages()
+    public void The_strip_is_sized_by_the_page_on_screen_and_not_its_neighbours()
     {
-        // Two lines next week, none this week: the strip keeps room for both while next week is one
-        // swipe away, so letting go of a swipe does not move the grid under the finger.
+        // Two lines next week, none this week. Reserving them here would leave an empty strip over a
+        // week with nothing all-day in it.
         var harness = new SchedulerHarness(
             Monday,
             [TestAppointment.AllDay(Monday.AddDays(7), 1, "a"), TestAppointment.AllDay(Monday.AddDays(7), 1, "b")]);
 
-        Assert.That(harness.HeaderStripHeight,
-            Is.EqualTo(harness.Scheduler.HeaderHeight + SchedulerGeometry.AllDayStripHeight(2)));
+        Assert.That(harness.HeaderStripHeight, Is.EqualTo(harness.Scheduler.HeaderHeight));
+    }
+
+    [Test]
+    public void The_hours_stay_where_they_are_on_screen_when_the_strip_opens_and_closes()
+    {
+        // The strip comes out of the body's height. Scrolling by the same amount keeps each hour at
+        // the height it was on screen, with the strip covering the top of the day rather than
+        // pushing it down.
+        var timed = TestAppointment.At(Monday, "10:00", 1);
+        var harness = new SchedulerHarness(Monday, [timed]);
+        var before = harness.TimelineScrollY;
+
+        harness.Scheduler.ItemsSource = [timed, TestAppointment.AllDay(Monday, 1)];
+        harness.Dispatcher.RunPendingDispatches();
+        harness.Relayout();
+        var opened = harness.TimelineScrollY;
+
+        harness.Scheduler.ItemsSource = [timed];
+        harness.Dispatcher.RunPendingDispatches();
+        harness.Relayout();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(opened, Is.EqualTo(before + OneLineStrip).Within(0.5));
+            Assert.That(harness.TimelineScrollY, Is.EqualTo(before).Within(0.5));
+        });
     }
 
     [Test]
