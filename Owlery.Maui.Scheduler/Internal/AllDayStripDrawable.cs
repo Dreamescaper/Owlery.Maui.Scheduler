@@ -3,21 +3,20 @@ using System.Globalization;
 namespace Owlery.Maui.Scheduler.Internal;
 
 /// <summary>
-/// Paints the timeline's all-day strip behind its bars: the rule that closes it off from the hours
-/// below, and the count each column could not fit.
+/// Paints the count each column of the timeline's all-day strip could not fit, behind its bars.
 /// </summary>
 /// <remarks>
 /// One canvas for all three pages, like the grid's, with its counts read from the slots so the two
 /// describe the same page. The bars are views — they carry the host's template — so only what is
-/// not an appointment is painted here.
+/// not an appointment is painted here. The rule beneath the strip is a view of its own rather than
+/// painted here: it follows the strip's height on every frame of a swipe, and repainting a canvas
+/// three pages wide for that is what animating the strip would otherwise cost.
 /// </remarks>
 internal sealed class AllDayStripDrawable(SchedulerGeometry geometry, PageSlot[] slots) : IDrawable
 {
-    public Color GridLineColor { get; set; } = null!;
-
     public Color OverflowTextColor { get; set; } = null!;
 
-    /// <summary>How tall the strip currently is. Zero while no page has anything all-day.</summary>
+    /// <summary>How tall the strip is laid out. Zero while it is closed.</summary>
     public double Height { get; set; }
 
     public void Draw(ICanvas canvas, RectF dirtyRect)
@@ -55,10 +54,5 @@ internal sealed class AllDayStripDrawable(SchedulerGeometry geometry, PageSlot[]
                     VerticalAlignment.Center);
             }
         }
-
-        canvas.StrokeColor = GridLineColor;
-        canvas.StrokeSize = 1;
-        var bottom = (float)Height - 0.5f;
-        canvas.DrawLine(0, bottom, (float)geometry.SurfaceWidth, bottom);
     }
 }

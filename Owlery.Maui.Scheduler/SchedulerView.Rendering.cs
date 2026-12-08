@@ -354,6 +354,7 @@ public partial class SchedulerView
         {
             ReleaseAllDayViews(slot);
             UpdateAllDayStrip();
+            allDayView.Invalidate();
             return;
         }
 
@@ -407,15 +408,23 @@ public partial class SchedulerView
             DiscardAllDay(surplus.Current);
 
         UpdateAllDayStrip();
+        allDayView.Invalidate();
     }
 
     /// <summary>Sizes the strip to the page on screen, so it is empty exactly when that page is.</summary>
     /// <remarks>
     /// The neighbours do not count at rest: sizing to them reserved an empty strip on a day with
-    /// nothing all-day, because the day beside it had something. Part-way through a swipe the height
-    /// is the two pages' heights blended by how far across the swipe is (<see cref="StripHeightAt"/>),
-    /// so it grows or shrinks with the page under the finger and has already arrived when the swipe
-    /// settles. <see cref="HoldHoursAcrossStripChange"/> keeps the hours still on screen throughout.
+    /// nothing all-day, because the day beside it had something. Part-way through a swipe the strip
+    /// shows the two pages' heights blended by how far across the swipe is, so it grows or shrinks
+    /// with the page under the finger and has already arrived when the swipe settles.
+    /// <para>
+    /// Three heights, so that a frame of the swipe costs no layout (<see cref="StripAt"/>). The body
+    /// is laid out against the smaller of the two pages' strips and the header against the larger,
+    /// each written once as the swipe starts or settles; what the frames move is only the body's
+    /// translation, by <see cref="ApplyStripOverlay"/>, uncovering or covering the header's strip
+    /// above it. <see cref="HoldHoursAcrossStripChange"/> keeps the hours still on screen when the
+    /// layout does change.
+    /// </para>
     /// <para>
     /// Skipped while recentring: the rotation repopulates pages before the offset is put back on the
     /// centre, and the two read together only once both are done. The settle calls this again then.
@@ -426,36 +435,42 @@ public partial class SchedulerView
         if (recentring)
             return;
 
-        var height = ViewMode is SchedulerViewMode.Timeline ? StripHeightAt(pagerScroll.ScrollX) : 0;
+        var (laidOut, reach, shown) = ViewMode is SchedulerViewMode.Timeline
+            ? StripAt(pagerScroll.ScrollX)
+            : (0, 0, 0);
 
         // Owed to the scroll once the body has actually been resized, which is a layout pass away.
         if (initialised && ViewMode is SchedulerViewMode.Timeline)
-            pendingStripShift += height - allDayStripHeight;
+            pendingStripShift += laidOut - allDayStripHeight;
 
-        allDayStripHeight = height;
+        allDayStripHeight = laidOut;
+        allDayStripReach = reach;
+        allDayStripShown = shown;
         ApplyHeaderStripHeight();
+        ApplyStripOverlay();
     }
 
     /// <summary>
-    /// The strip's height with the pager at <paramref name="scrollX"/>: the centre page's at rest, the
+    /// The strip with the pager at <paramref name="scrollX"/>: the heights the body and the header
+    /// are laid out against, and the height shown, which is the centre page's at rest, the
     /// neighbour's once fully swiped onto it, and in proportion between.
     /// </summary>
-    private double StripHeightAt(double scrollX)
+    private (double LaidOut, double Reach, double Shown) StripAt(double scrollX)
     {
         var centre = SchedulerGeometry.AllDayStripHeight(slots[1].AllDayLines);
         var width = geometry.ViewportWidth;
 
         if (width <= 0)
-            return centre;
+            return (centre, centre, centre);
 
         var progress = Math.Clamp((scrollX - width) / width, -1, 1);
 
         if (progress == 0)
-            return centre;
+            return (centre, centre, centre);
 
         var toward = SchedulerGeometry.AllDayStripHeight(slots[progress > 0 ? 2 : 0].AllDayLines);
 
-        return centre + (toward - centre) * Math.Abs(progress);
+        return (Math.Min(centre, toward), Math.Max(centre, toward), centre + (toward - centre) * Math.Abs(progress));
     }
 
     /// <summary>Gives each gap a surplus view already standing at the gap's bounds.</summary>

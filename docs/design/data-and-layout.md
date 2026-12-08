@@ -190,24 +190,32 @@ the rule that every drawn view belongs to a page (§6) holds for them too.
 three rendered pages was tried first, so that its height would hold still while a swipe showed two
 pages at once; it reserved an empty strip over a day with nothing all-day whenever the day beside it
 had something, which read as a bug. So at rest the height is the centre page's, and part-way through
-a swipe or a navigation slide it is the two pages' heights blended by the pager's progress
-(`StripHeightAt`), recomputed on every pager scroll event. It has arrived by the time the slide
-settles, so the rotation changes nothing on screen; the rotation itself is skipped while recentring,
-because its pages and its offset only agree once both are written. A navigation slide jumps to the
-outgoing page before animating, and at that offset the blend is the outgoing page's height, so the
-jump is invisible here too.
+a swipe or a navigation slide the strip shows the two pages' heights blended by the pager's progress,
+recomputed on every pager scroll event. It has arrived by the time the slide settles, so the rotation
+changes nothing on screen; the rotation itself is skipped while recentring, because its pages and its
+offset only agree once both are written. A navigation slide jumps to the outgoing page before
+animating, and at that offset the blend is the outgoing page's height, so the jump is invisible too.
 
-Animating the height this way relays out the header and the body on every frame of a slide. Measured
-with `PerfRun` on the iOS 26.5 simulator, two runs each: no difference at a day or a week of 100 a
-month; at a week of 500 a month, late frames rose from 19–23% to 26–29% and the worst frame from
-~160 to ~215 ms.
+A frame of that animation must not lay anything out. The first version did — it resized the header
+and the body on every frame — and at a week of 500 appointments a month it took late frames from
+19–23% to 26–29% and the worst from ~160 to ~215 ms (`PerfRun`, iOS 26.5 simulator, two runs each).
+So `StripAt` gives three heights. The body is laid out against the smaller of the two pages' strips
+and the header against the larger, each written once, as the swipe starts or settles. What a frame
+moves is the body's `TranslationY`, down by however much of the strip is shown past where the body is
+laid out, with the gutter and the pager translated back up by as much so the hours stay put; the
+header, which spans both rows of the root grid and sits beneath the body, shows through above it. The
+rule beneath the strip is a `BoxView` translated to the shown height rather than painted on the
+strip's canvas, which is three pages wide and was being repainted every frame to move one line. The
+root grid clips, because a translated body would otherwise draw its bottom edge over whatever the
+host put below the control. Measured the same way, that version came out at 20–24% and ~180 ms.
 
 What makes that acceptable is that the hours do not move. The strip comes out of the body's height,
-and `HoldHoursAcrossStripChange` scrolls the timeline by exactly what the strip grew, so every hour
+and `HoldHoursAcrossStripChange` scrolls the timeline by exactly what its laid-out height grew, so every hour
 stays where it was on screen and the strip covers the top of the day instead of pushing it down. The
 scroll has to land in the same frame as the header's new height, and the two arrive differently: the
 height on the next layout pass, a scroll at once. So the change is recorded where the strip is sized
-and applied from the body's own resize, which is that layout pass. A strip closing near the top of the
+and applied from the body's own resize, which is that layout pass — along with the body's
+translation, which is measured against the height the body actually has. A strip closing near the top of the
 day has less above it to give back than it took, so there the hours move by the shortfall — and a drag
 is corrected by that residue, since touch points arrive in the timeline's coordinates.
 

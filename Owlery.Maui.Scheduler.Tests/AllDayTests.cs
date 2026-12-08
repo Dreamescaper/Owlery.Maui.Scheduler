@@ -66,8 +66,8 @@ public class AllDayTests
     [Test]
     public void The_strip_grows_with_a_swipe_onto_a_busier_page_and_has_arrived_when_it_settles()
     {
-        // Two lines next week, none this one. A quarter of the way across, the strip is a quarter of
-        // the way to two lines; settled, it is all the way there — nothing jumps at either end.
+        // Two lines next week, none this one. A quarter of the way across, a quarter of the strip is
+        // uncovered; settled, all of it is — and the hours have not moved on screen at any point.
         var harness = new SchedulerHarness(
             Monday,
             [TestAppointment.AllDay(Monday.AddDays(7), 1, "a"), TestAppointment.AllDay(Monday.AddDays(7), 1, "b")]);
@@ -77,8 +77,10 @@ public class AllDayTests
 
         harness.ScrollPagerTo(harness.PageStride * 1.25);
         harness.Relayout();
-        var quarter = harness.HeaderStripHeight;
+        var quarterTop = harness.BodyDrawnTop;
+        var quarterLaidOut = harness.BodyTop;
         var quarterScroll = harness.TimelineScrollY;
+        var quarterContent = harness.ContentTranslationY;
 
         harness.ScrollPagerTo(harness.PageStride * 2);
         harness.SettlePager();
@@ -86,10 +88,64 @@ public class AllDayTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(quarter, Is.EqualTo(header + full / 4).Within(0.5));
-            Assert.That(quarterScroll - scroll, Is.EqualTo(full / 4).Within(0.5));
-            Assert.That(harness.HeaderStripHeight, Is.EqualTo(header + full).Within(0.5));
+            Assert.That(quarterTop, Is.EqualTo(header + full / 4).Within(0.5));
+            // Nothing is laid out again for a frame of the swipe.
+            Assert.That(quarterLaidOut, Is.EqualTo(header).Within(0.5));
+            Assert.That(quarterScroll, Is.EqualTo(scroll).Within(0.5));
+            Assert.That(quarterContent, Is.EqualTo(-full / 4).Within(0.5));
+
+            Assert.That(harness.BodyDrawnTop, Is.EqualTo(header + full).Within(0.5));
+            Assert.That(harness.BodyTop, Is.EqualTo(header + full).Within(0.5));
             Assert.That(harness.TimelineScrollY - scroll, Is.EqualTo(full).Within(0.5));
+            Assert.That(harness.ContentTranslationY, Is.Zero.Within(0.5));
+        });
+    }
+
+    [Test]
+    public void A_frame_of_a_swipe_moves_the_strip_without_repainting_it()
+    {
+        // The canvas is three pages wide. Repainting it on every frame just to move the rule beneath
+        // it was most of what animating the strip cost.
+        var harness = new SchedulerHarness(
+            Monday,
+            [TestAppointment.AllDay(Monday.AddDays(7), 1, "a"), TestAppointment.AllDay(Monday.AddDays(7), 1, "b")]);
+        var full = SchedulerGeometry.AllDayStripHeight(2);
+
+        harness.ScrollPagerTo(harness.PageStride * 1.1);
+        var repaints = harness.RecordAllDayStripRepaints();
+
+        harness.ScrollPagerTo(harness.PageStride * 1.25);
+        harness.ScrollPagerTo(harness.PageStride * 1.5);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(repaints.Count(nameof(IGraphicsView.Invalidate)), Is.Zero);
+            Assert.That(harness.AllDayRuleY, Is.EqualTo(full / 2).Within(0.5));
+        });
+    }
+
+    [Test]
+    public void The_strip_shrinks_with_a_swipe_onto_a_quieter_page()
+    {
+        // The reverse: two lines this week, none next. The body is laid out without the strip as the
+        // swipe starts, scrolled back by as much, and drawn down over the strip it has not yet
+        // uncovered, so again nothing moves on screen.
+        var harness = new SchedulerHarness(
+            Monday,
+            [TestAppointment.AllDay(Monday, 1, "a"), TestAppointment.AllDay(Monday, 1, "b")]);
+        harness.Relayout();
+        var header = harness.Scheduler.HeaderHeight;
+        var full = SchedulerGeometry.AllDayStripHeight(2);
+        var scroll = harness.TimelineScrollY;
+
+        harness.ScrollPagerTo(harness.PageStride * 1.25);
+        harness.Relayout();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.BodyTop, Is.EqualTo(header).Within(0.5));
+            Assert.That(harness.BodyDrawnTop, Is.EqualTo(header + full * 3 / 4).Within(0.5));
+            Assert.That(harness.TimelineScrollY, Is.EqualTo(Math.Max(0, scroll - full)).Within(0.5));
         });
     }
 

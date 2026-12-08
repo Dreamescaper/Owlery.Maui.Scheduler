@@ -597,8 +597,34 @@ internal sealed class SchedulerHarness
 
         // Without handlers the arrange stops at the control, so the body below the header is placed
         // here the way the platform places it.
-        ((IView)timelineScroll).Arrange(new Rect(0, HeaderStripHeight, ViewWidth, ViewHeight - HeaderStripHeight));
+        ((IView)timelineScroll).Arrange(new Rect(0, BodyTop, ViewWidth, ViewHeight - BodyTop));
     }
+
+    /// <summary>How far the body's content is moved back up against the body's own translation.</summary>
+    public double ContentTranslationY => pagerScroll.TranslationY;
+
+    /// <summary>Starts counting the repaints the all-day strip's canvas is asked for.</summary>
+    public RecordingHandler RecordAllDayStripRepaints() =>
+        RecordingHandler.AttachTo(headerStrip!.Children.OfType<GraphicsView>().Single());
+
+    /// <summary>Where the rule beneath the all-day strip is drawn, below the day headers.</summary>
+    public double AllDayRuleY
+    {
+        get
+        {
+            var rule = headerStrip!.Children.OfType<BoxView>().Single();
+            return AbsoluteLayout.GetLayoutBounds(rule).Bottom + rule.TranslationY - Scheduler.HeaderHeight;
+        }
+    }
+
+    /// <summary>Where the body is laid out to start: the header row's height.</summary>
+    public double BodyTop => ((Grid)Scheduler.Content).RowDefinitions[0].Height.Value;
+
+    /// <summary>
+    /// Where the body's top edge is drawn: laid out at <see cref="BodyTop"/>, moved down mid-swipe to
+    /// uncover the all-day strip.
+    /// </summary>
+    public double BodyDrawnTop => BodyTop + timelineScroll.TranslationY;
 
     /// <summary>Taps a line of the all-day strip, in a column addressed like <see cref="TapHeader"/>.</summary>
     public void TapAllDay(int slotIndex, int dayIndex, int line) =>
