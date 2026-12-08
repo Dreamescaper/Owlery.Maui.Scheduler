@@ -1,7 +1,7 @@
 namespace Owlery.Maui.Scheduler.Tests;
 
 /// <summary>
-/// A dragged appointment that shares its day keeps its place across the column (DND-45).
+/// A dragged appointment that shares its day keeps its place across the column (DND-46).
 /// </summary>
 /// <remarks>
 /// Two appointments at the same time sit side by side, each across part of the column. The one on
