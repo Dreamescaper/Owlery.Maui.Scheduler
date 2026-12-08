@@ -303,6 +303,19 @@ public partial class SchedulerView : ContentView
     /// <summary>The boundary the drag last came to rest on, or null before the first is resolved.</summary>
     private DateTime? lastDropTarget;
 
+#if WINDOWS
+    /// <summary>The pointer behind the latest press on the surface, captured when that press arms a drag.</summary>
+    private Microsoft.UI.Xaml.Input.Pointer? surfacePointer;
+
+    /// <summary>Whether an armed drag holds the pointer captured.</summary>
+    private bool surfacePointerCaptured;
+
+    private Microsoft.UI.Xaml.Input.PointerEventHandler? surfacePointerPressedHandler;
+    private Microsoft.UI.Xaml.Input.PointerEventHandler? surfacePointerMovedHandler;
+    private Microsoft.UI.Xaml.Input.PointerEventHandler? surfacePointerReleasedHandler;
+    private Microsoft.UI.Xaml.Input.PointerEventHandler? surfacePointerCaptureLostHandler;
+#endif
+
     public SchedulerView()
     {
         gridDrawable = new SchedulerGridDrawable(geometry);

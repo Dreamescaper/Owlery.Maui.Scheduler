@@ -78,7 +78,6 @@ public partial class SchedulerView
     // own decision.
     private void OnSurfaceCancelInteraction(object? sender, EventArgs e)
     {
-
         pressedView = null;
         CancelDragCandidate();
     }
@@ -416,17 +415,6 @@ public partial class SchedulerView
     // not, and the view is clipped to the visible page: a drag taken to the edge to reach the next period
     // was dropped there, and no further moves arrived. While a drag holds the pointer captured, the drag
     // is driven from the surface's own pointer events instead, wherever the pointer goes.
-
-    /// <summary>The pointer behind the latest press on the surface, captured when that press arms a drag.</summary>
-    private Microsoft.UI.Xaml.Input.Pointer? surfacePointer;
-
-    /// <summary>Whether an armed drag holds the pointer captured.</summary>
-    private bool surfacePointerCaptured;
-
-    private Microsoft.UI.Xaml.Input.PointerEventHandler? surfacePointerPressedHandler;
-    private Microsoft.UI.Xaml.Input.PointerEventHandler? surfacePointerMovedHandler;
-    private Microsoft.UI.Xaml.Input.PointerEventHandler? surfacePointerReleasedHandler;
-    private Microsoft.UI.Xaml.Input.PointerEventHandler? surfacePointerCaptureLostHandler;
 
     private Point SurfacePoint(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
