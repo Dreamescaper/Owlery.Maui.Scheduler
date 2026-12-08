@@ -133,6 +133,10 @@ change to the appointments like any other.
 **DND-20** A drag interrupted before release — by a call, by the app being backgrounded — leaves the
 appointment unchanged and requests nothing.
 
+**DND-47** A release before the drag has settled on any day and time, which is possible when the
+calendar was never at rest while it moved, is treated the same way. The host is never sent a time that
+was not shown, and never the time of an earlier drag.
+
 ## What is not supported
 
 **DND-22** Changing duration by dragging an edge.
