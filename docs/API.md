@@ -456,7 +456,7 @@ Where it appears:
 
 | Surface | Shown as |
 |---|---|
-| `Timeline` | A bar in a strip beneath the day headers, spanning the columns it covers, cut at the page's edges. The strip does not scroll with the hours; it is as tall as the days on screen need, up to three lines, and gone entirely when none of them has anything all-day. When it opens or closes the hours keep their place on screen — the strip covers the top of them rather than pushing them down. Past three lines a column shows `+N` in place of its last line. Never on the hour grid. |
+| `Timeline` | A bar in a strip beneath the day headers, spanning the columns it covers, cut at the page's edges. The strip does not scroll with the hours; it is as tall as the days on screen need, up to three lines, and gone entirely when none of them has anything all-day. During a swipe it grows or shrinks in step with the pages, and the hours keep their place on screen — the strip covers the top of them rather than pushing them down. Past three lines a column shows `+N` in place of its last line. Never on the hour grid. |
 | `Month` | A bar across its days, above that day's timed appointments, carried on into the next row when it crosses a week. Timed chips follow on below the day's lowest bar; a cell that cannot show everything gives its last line to `MonthOverflowFormat` as usual, counting hidden bars with hidden chips. |
 | `Agenda` | A row on **every** day it covers, ahead of that day's timed rows. Month and week headings count it once. |
 

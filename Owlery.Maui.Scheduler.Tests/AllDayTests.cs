@@ -64,6 +64,36 @@ public class AllDayTests
     }
 
     [Test]
+    public void The_strip_grows_with_a_swipe_onto_a_busier_page_and_has_arrived_when_it_settles()
+    {
+        // Two lines next week, none this one. A quarter of the way across, the strip is a quarter of
+        // the way to two lines; settled, it is all the way there — nothing jumps at either end.
+        var harness = new SchedulerHarness(
+            Monday,
+            [TestAppointment.AllDay(Monday.AddDays(7), 1, "a"), TestAppointment.AllDay(Monday.AddDays(7), 1, "b")]);
+        var header = harness.Scheduler.HeaderHeight;
+        var full = SchedulerGeometry.AllDayStripHeight(2);
+        var scroll = harness.TimelineScrollY;
+
+        harness.ScrollPagerTo(harness.PageStride * 1.25);
+        harness.Relayout();
+        var quarter = harness.HeaderStripHeight;
+        var quarterScroll = harness.TimelineScrollY;
+
+        harness.ScrollPagerTo(harness.PageStride * 2);
+        harness.SettlePager();
+        harness.Relayout();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(quarter, Is.EqualTo(header + full / 4).Within(0.5));
+            Assert.That(quarterScroll - scroll, Is.EqualTo(full / 4).Within(0.5));
+            Assert.That(harness.HeaderStripHeight, Is.EqualTo(header + full).Within(0.5));
+            Assert.That(harness.TimelineScrollY - scroll, Is.EqualTo(full).Within(0.5));
+        });
+    }
+
+    [Test]
     public void The_hours_stay_where_they_are_on_screen_when_the_strip_opens_and_closes()
     {
         // The strip comes out of the body's height. Scrolling by the same amount keeps each hour at

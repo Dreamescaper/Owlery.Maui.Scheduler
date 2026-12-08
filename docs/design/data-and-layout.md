@@ -189,8 +189,18 @@ the rule that every drawn view belongs to a page (§6) holds for them too.
 **Its height.** The strip is as tall as the page on screen needs. Sizing it to the busiest of the
 three rendered pages was tried first, so that its height would hold still while a swipe showed two
 pages at once; it reserved an empty strip over a day with nothing all-day whenever the day beside it
-had something, which read as a bug. So the height changes as a swipe settles, and a neighbour's bars
-are clipped to the strip until their page is the one showing.
+had something, which read as a bug. So at rest the height is the centre page's, and part-way through
+a swipe or a navigation slide it is the two pages' heights blended by the pager's progress
+(`StripHeightAt`), recomputed on every pager scroll event. It has arrived by the time the slide
+settles, so the rotation changes nothing on screen; the rotation itself is skipped while recentring,
+because its pages and its offset only agree once both are written. A navigation slide jumps to the
+outgoing page before animating, and at that offset the blend is the outgoing page's height, so the
+jump is invisible here too.
+
+Animating the height this way relays out the header and the body on every frame of a slide. Measured
+with `PerfRun` on the iOS 26.5 simulator, two runs each: no difference at a day or a week of 100 a
+month; at a week of 500 a month, late frames rose from 19–23% to 26–29% and the worst frame from
+~160 to ~215 ms.
 
 What makes that acceptable is that the hours do not move. The strip comes out of the body's height,
 and `HoldHoursAcrossStripChange` scrolls the timeline by exactly what the strip grew, so every hour

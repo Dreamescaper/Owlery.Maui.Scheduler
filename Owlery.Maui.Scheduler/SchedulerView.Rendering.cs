@@ -411,15 +411,22 @@ public partial class SchedulerView
 
     /// <summary>Sizes the strip to the page on screen, so it is empty exactly when that page is.</summary>
     /// <remarks>
-    /// The neighbours do not count: sizing to them reserved an empty strip on a day with nothing
-    /// all-day, because the day beside it had something. The price is that the height changes as a
-    /// swipe settles; <see cref="HoldHoursAcrossStripChange"/> keeps the hours still on screen when
-    /// it does, and a neighbour's bars are clipped to the strip until their page is the one showing.
+    /// The neighbours do not count at rest: sizing to them reserved an empty strip on a day with
+    /// nothing all-day, because the day beside it had something. Part-way through a swipe the height
+    /// is the two pages' heights blended by how far across the swipe is (<see cref="StripHeightAt"/>),
+    /// so it grows or shrinks with the page under the finger and has already arrived when the swipe
+    /// settles. <see cref="HoldHoursAcrossStripChange"/> keeps the hours still on screen throughout.
+    /// <para>
+    /// Skipped while recentring: the rotation repopulates pages before the offset is put back on the
+    /// centre, and the two read together only once both are done. The settle calls this again then.
+    /// </para>
     /// </remarks>
     private void UpdateAllDayStrip()
     {
-        var lines = slots[1].AllDayLines;
-        var height = ViewMode is SchedulerViewMode.Timeline ? SchedulerGeometry.AllDayStripHeight(lines) : 0;
+        if (recentring)
+            return;
+
+        var height = ViewMode is SchedulerViewMode.Timeline ? StripHeightAt(pagerScroll.ScrollX) : 0;
 
         // Owed to the scroll once the body has actually been resized, which is a layout pass away.
         if (initialised && ViewMode is SchedulerViewMode.Timeline)
@@ -427,6 +434,28 @@ public partial class SchedulerView
 
         allDayStripHeight = height;
         ApplyHeaderStripHeight();
+    }
+
+    /// <summary>
+    /// The strip's height with the pager at <paramref name="scrollX"/>: the centre page's at rest, the
+    /// neighbour's once fully swiped onto it, and in proportion between.
+    /// </summary>
+    private double StripHeightAt(double scrollX)
+    {
+        var centre = SchedulerGeometry.AllDayStripHeight(slots[1].AllDayLines);
+        var width = geometry.ViewportWidth;
+
+        if (width <= 0)
+            return centre;
+
+        var progress = Math.Clamp((scrollX - width) / width, -1, 1);
+
+        if (progress == 0)
+            return centre;
+
+        var toward = SchedulerGeometry.AllDayStripHeight(slots[progress > 0 ? 2 : 0].AllDayLines);
+
+        return centre + (toward - centre) * Math.Abs(progress);
     }
 
     /// <summary>Gives each gap a surplus view already standing at the gap's bounds.</summary>

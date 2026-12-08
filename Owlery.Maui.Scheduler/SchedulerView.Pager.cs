@@ -13,6 +13,10 @@ public partial class SchedulerView
         // the strip stranded at a stale offset — off-screen, reading as a missing header — until some
         // later rebuild happened to reset it.
         headerSurface.TranslationX = -pagerScroll.ScrollX;
+
+        // The strip follows the swipe rather than jumping when it settles.
+        if (ViewMode is SchedulerViewMode.Timeline)
+            UpdateAllDayStrip();
     }
 
     /// <summary>
@@ -70,6 +74,7 @@ public partial class SchedulerView
             recentring = false;
         }
 
+        UpdateAllDayStrip();
         SyncSlotStarts();
         UpdateSelectionView();
         SyncDisplayDate();
@@ -327,6 +332,8 @@ public partial class SchedulerView
         {
             recentring = false;
         }
+
+        UpdateAllDayStrip();
     }
 
     private void RaiseVisibleDatesChanged()

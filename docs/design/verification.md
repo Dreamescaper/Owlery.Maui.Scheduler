@@ -559,7 +559,9 @@ Swiping a one-day view across the strip opening and closing, with real touches f
 recorded with `axe record-video` at 30 fps: the strip opened on settling onto a day with an all-day
 appointment and closed on settling onto one without, and in every frame the gutter's hour labels stayed
 at the same height on screen — the scroll and the header's new height landed in the same frame both
-ways. A day beside an all-day one showed no strip. `xcrun simctl io recordVideo` is no use for this:
+ways. A day beside an all-day one showed no strip. With the height blended by swipe progress, a slow
+swipe onto a day with an all-day appointment showed the strip growing in step with the page, the hour
+labels still fixed. `xcrun simctl io recordVideo` is no use for this:
 it writes a frame only when the screen changes, and loses the last ones when stopped.
 
 **Not yet checked on a device:** a tap on a bar (`adb shell input tap` on Android, per §15 — not

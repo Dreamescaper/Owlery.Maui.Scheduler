@@ -73,7 +73,8 @@ line along its whole length.
 
 **APT-22** The strip is only as tall as the days on screen need, and takes no space at all when none
 of them has anything all-day; days off screen, including the ones a swipe would bring in, do not
-count. Its height changes as a swipe or navigation settles. When it does, the hours stay where they
+count at rest. During a swipe or navigation slide its height moves from one page's to the other's in
+step with the pages, so it has arrived when the slide settles. Throughout, the hours stay where they
 were on screen: the strip covers the top of them rather than pushing them down. The one exception is
 a strip closing while the timeline is scrolled to within its height of the top of the day, where the
 hours move down by the difference. A drag in progress keeps tracking the time under the finger.
