@@ -344,6 +344,9 @@ internal sealed class SchedulerHarness
 
     public IDrawable SurfaceDrawable => surfaceGraphicsView.Drawable;
 
+    /// <summary>Starts counting the repaints the drawing surface is asked for.</summary>
+    public RecordingHandler RecordSurfaceRepaints() => RecordingHandler.AttachTo(surfaceGraphicsView);
+
     public Color GridBackground => surfaceGraphicsView.BackgroundColor;
 
     public Color GutterBackground => ((VisualElement)dragIndicator.Parent).BackgroundColor;

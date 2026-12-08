@@ -175,6 +175,7 @@ public partial class SchedulerView
         if (ActiveTemplate is null || ItemsSource is null || ActiveGeometry.ViewportWidth <= 0)
         {
             positions = [];
+            slot.Overflow = [];
 
             // Nothing to lay out — and the agenda answers SectionsFor from its last slice, so leaving
             // it alone would keep the previous window's headings and day markers on screen, placed
@@ -185,6 +186,11 @@ public partial class SchedulerView
         else
         {
             positions = pageSurface.Layout(LayoutItems(), slot.PageStart);
+
+            // Read straight after the layout it belongs to, as OverflowFor requires. The month
+            // drawable paints its "+N more" markers from this, so a page left holding nothing here
+            // draws every overflowing cell as though it were complete.
+            slot.Overflow = pageSurface.OverflowFor(slot.PageStart);
         }
 
         if (ViewMode is SchedulerViewMode.Agenda)
