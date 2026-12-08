@@ -31,6 +31,11 @@ visible week.
 the **nearest** snap interval — not where the finger literally is. What is on screen is a preview of
 the result.
 
+**DND-45** An appointment sharing its time with others, and so drawn across only part of its day,
+keeps that place across the day while it is dragged, in its own day and in any other it is moved to. It
+does not jump to the left edge of the column, and released where it was picked up it stays on its own
+day.
+
 **DND-9** The proposed new time is displayed as text during the drag, so the person is not left to
 read it off the grid.
 
