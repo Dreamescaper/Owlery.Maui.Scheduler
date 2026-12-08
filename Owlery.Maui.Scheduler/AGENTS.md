@@ -119,10 +119,11 @@ cited design section first; `docs/design/README.md` maps every § to its file.
   anything other than the two of them agreeing puts the hour labels off the lines they name on one
   platform or the other.
 - **Platform-specific code is confined** to `Handlers/`, plus `ConfigurePlatformScrolling` and
-  `SetScrollingEnabled` for the timeline's vertical scroll. If you need more of it, say so in
-  `docs/design/` and explain why MAUI could not do the job. `Handlers/` earned its place the hard
-  way — read §19 before changing it, and do not assume a platform scroll view behaves like the other
-  one.
+  `SetScrollingEnabled` for the timeline's vertical scroll — and, on Windows only, the pointer
+  capture that carries a drag past the edge of the surface, which hangs off those two (§11). If you
+  need more of it, say so in `docs/design/` and explain why MAUI could not do the job. `Handlers/`
+  earned its place the hard way — read §19 before changing it, and do not assume a platform scroll
+  view behaves like the other one.
 - **The pager decides which page a swipe lands on** (§3, §19). The control reacts to `PageSettled`;
   it does not infer the page from the offset going quiet. `OnPageSettled` must stay synchronous — a
   frame drawn between the rotation and the recentre shows a page the user never swiped to.
@@ -271,6 +272,7 @@ were written for, and each looked convincing:
 dotnet build Owlery.Maui.Scheduler/Owlery.Maui.Scheduler.csproj -f net10.0
 dotnet build Owlery.Maui.Scheduler/Owlery.Maui.Scheduler.csproj -f net10.0-ios
 dotnet build Owlery.Maui.Scheduler/Owlery.Maui.Scheduler.csproj -f net10.0-android
+dotnet build Owlery.Maui.Scheduler/Owlery.Maui.Scheduler.csproj -f net10.0-windows10.0.19041.0   # on Windows
 ```
 
 - Build every target framework before considering a change done. The platform-conditional code is
@@ -281,6 +283,10 @@ dotnet build Owlery.Maui.Scheduler/Owlery.Maui.Scheduler.csproj -f net10.0-andro
   installed — fails on a target framework it never asked for. The guard costs nothing here and is
   the difference between the package being usable on a Linux runner and not. The release workflow
   runs on macOS precisely so the iOS target is built and packed.
+- **The Windows target is declared only on a Windows host**, for the same reason. It follows that a
+  package packed on macOS carries no Windows build: a Windows app restoring it gets the `net10.0`
+  assembly, which has no pager handler, so the pages do not scroll. Shipping Windows in the package
+  needs the pack to run where that target builds.
 - `net10.0` contains no platform code, which is what lets the tests below run without a device.
 
 ## Sample App
@@ -327,6 +333,7 @@ dotnet test --project Owlery.Maui.Scheduler.Tests/Owlery.Maui.Scheduler.Tests.cs
   this suite rather than by running the app: appointments finishing before the day window were drawn
   at the top of it, and a tap on an appointment was never reported while dragging was enabled.
 - What the suite cannot reach — real gesture arbitration between the scroll views, platform paging,
-  fling prediction, clipping, anything in `Handlers/` — still needs a device. Three defects in the
+  fling prediction, clipping, anything in `Handlers/`, the Windows pointer capture — still needs a
+  device. Three defects in the
   pager were found only by running it; see `docs/design/pager.md`. Android is reachable through the
   DevFlow skills, and `references/android.md` there records the deployment traps.

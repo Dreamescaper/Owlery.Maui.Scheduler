@@ -22,7 +22,7 @@
 
 | Project | |
 |---|---|
-| `Owlery.Maui.Scheduler` | The control. `net10.0`, `net10.0-android`, `net10.0-ios`. |
+| `Owlery.Maui.Scheduler` | The control. `net10.0`, `net10.0-android`, `net10.0-ios`, and `net10.0-windows10.0.19041.0` on a Windows host. |
 | `Owlery.Maui.Scheduler.Sample` | A bare MAUI playground — no Blazor, no XAML — for iOS and Android. |
 | `Owlery.Maui.Scheduler.Tests` | Headless NUnit tests on `net10.0` — no simulator, no device. |
 

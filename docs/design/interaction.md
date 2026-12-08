@@ -52,6 +52,21 @@ paging, bouncing, the touch delay — belong to `PagingScrollView` and are descr
   deciding whether the touch is a scroll — exactly the signal the long press depends on.
 - `UIScrollView.Bounces` is turned off. It exposes blank space beyond the first and last hour, which
   reads as the calendar coming apart rather than as an affordance.
+- On Windows, freezing is the `ScrollViewer`'s `VerticalScrollMode` set to `Disabled`: a viewer whose
+  scroll mode is off no longer claims a touch for panning, and the pointer driving the drag keeps
+  arriving at the drawing surface.
+
+**Windows needs one thing more, and it is the one exception to the rule above.** MAUI's Windows
+`GraphicsView` does not capture the pointer, and it ends the interaction as soon as the pointer leaves
+the view — and the view is clipped to the page on screen. A drag carried to the edge to page into the
+next period (below) was dropped at the edge, and no further moves arrived. MAUI offers no way to ask
+for capture, so the control does it on the platform view: `ConfigurePlatformScrolling` notes the
+pointer behind each press on the surface, `SetScrollingEnabled(false)` — the moment a drag arms —
+captures it, and while it is captured the drag is driven from the surface's own WinUI pointer events
+instead of MAUI's: moves, the release wherever it happens, and a capture lost to another window or the
+system, which drops the appointment rather than leaving a drag nothing can finish. MAUI's own end of
+interaction is ignored meanwhile when the pointer is outside the view, since that is the pointer
+leaving rather than the button being released. Everything else about the drag is the shared code.
 
 ### Crossing a week boundary
 
@@ -196,6 +211,7 @@ scroll view, which reports `-1` until the platform has measured it — so relyin
 would have meant the feature silently never triggered, and could not be tested at all.
 
 **Known risk.** The Android branch of `SetScrollingEnabled` is untested — see [section 15](verification.md).
+On Windows, a drag has been carried with a mouse; a touch screen and a pen have not been tried.
 
 ---
 

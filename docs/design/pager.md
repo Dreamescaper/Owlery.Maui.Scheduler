@@ -34,6 +34,27 @@ scroller inside `HorizontalScrollView`, which cannot be reached to stop — so t
 follows a settle was overwritten on the scroller's next frame, and one swipe compounded into
 several. Owning it also makes "has it arrived" exact instead of polled for.
 
+On **Windows** the handler is a WinUI `ScrollViewer`, which is the closest of the three to iOS: it
+snaps natively once its content supplies regular snap points, and the content panel supplies one per
+page (`HorizontalSnapPointsType.MandatorySingle`, so one page per release). The vertical axis is
+disabled rather than hidden, so the content is measured against the height the pages must fill.
+
+What Windows lacks is one "scrolling has come to rest" callback covering a touch release, a touchpad
+swipe and an animated `ChangeView` alike. Rest is therefore read from the last `ViewChanged` of a
+change, the one whose `IsIntermediate` is false. A touch brackets its scroll with
+`DirectManipulationStarted`/`Completed`; a touchpad or a horizontal wheel raises neither, so a move
+that nothing asked for and no relayout explains is taken to be the user's, followed live and settled
+when it comes to rest. A rest between two pages, which the snap points should prevent but do not
+promise, is snapped to the nearest one from there. The handler holds the offset the control last
+asked for as the truth outside a user's scroll, for the reason the next section gives.
+
+A mouse cannot drag a `ScrollViewer`. With a mouse, periods change through the host's navigation
+(`DisplayDate`), a horizontal wheel or a shift-wheel; a touchpad swipes as on a phone, and a touch
+screen should, though none has been tried (§15). A **vertical** wheel over the pages scrolls the hours rather than turning the page: a
+`ScrollViewer` that can only scroll sideways turns a vertical wheel into sideways scrolling, so the
+content panel handles the wheel before the pager sees it and scrolls the vertical scroll view above
+by hand — handling it there also keeps it from ever reaching that scroll view.
+
 ## Things that were only found by running it
 
 **Plain properties do not reach a handler.** `PageWidth` and `IsScrollEnabled` are not bindable —
@@ -129,6 +150,25 @@ lays out on every frame delays one rather than holding it. On that emulator this
 recorded distant jumps from a cut into a visible slide; the other had a pass land after it started
 moving. That remainder is the cost of laying out a page, which a device pays in tens of milliseconds
 rather than hundreds.
+
+**On Windows a slide's animation cancelled its own jump.** A navigation slide is a jump to the page
+being left followed at once by an animated scroll to the centre ([section 3](paging.md)). `ChangeView`
+applies on a later pass, so the animated call replaced the jump before it happened — from an offset
+already at the centre, which moves nothing, raises no `ViewChanged`, and left the slide waiting for
+an arrival that never came: the pager stopped taking swipes. The handler now issues the animation only
+once the jump is reported landed, with a 100ms timeout in case the viewer coalesces the jump away and
+reports nothing.
+
+**On Windows the last page was a rounding error out of reach.** Its snap point sat exactly at the end
+of the scroll range, which device-pixel rounding at some display scales put a fraction past the
+viewer's maximum; the viewer then snapped a request for it back to the page before, so a slide to the
+previous period never jumped. The content panel reports one pixel of blank past the last page, and
+`ChangeView` targets are clamped to the scroll range.
+
+**On Windows a relayout moves the offset by itself.** A new page width, or the gutter appearing when
+the view mode changes, makes the `ScrollViewer` move or misreport its offset with nothing having asked.
+Read as the user, that was a page turn. A move that arrives within 300ms of the viewer or its content
+changing size is put back to the offset the control holds rather than reported.
 
 **Android draws scroll content outside the scroll view.** MAUI leaves `ClipChildren` off on its
 Android layout views so shadows can spill, which means the pager is drawn without being clipped to
