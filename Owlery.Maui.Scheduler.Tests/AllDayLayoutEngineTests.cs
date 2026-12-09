@@ -99,6 +99,21 @@ public class AllDayLayoutEngineTests
     }
 
     [Test]
+    public void A_cut_bar_records_which_edges_cut_it()
+    {
+        // Starts before the page, ends inside it; starts inside, ends after; and one that fits.
+        var bars = Bars(Layout(
+            3,
+            TestAppointment.AllDay(Monday.AddDays(-1), 2, "before"),
+            TestAppointment.AllDay(Monday.AddDays(5), 4, "after"),
+            TestAppointment.AllDay(Monday.AddDays(2), 2, "inside")));
+
+        Assert.That(
+            bars.Select(b => (b.Appointment.Subject, b.ContinuesBefore, b.ContinuesAfter)),
+            Is.EquivalentTo(new[] { ("before", true, false), ("after", false, true), ("inside", false, false) }));
+    }
+
+    [Test]
     public void Appointments_off_the_page_and_timed_ones_are_left_out()
     {
         var layout = Layout(

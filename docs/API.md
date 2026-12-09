@@ -466,6 +466,21 @@ type's `IsAllDay`: the timeline's strip gives each bar a single line about 20 un
 of day would read as midnight to midnight. Assistive technology is given its subject and dates rather
 than times.
 
+A bar is cut where the page ends, and in a month where the week row ends, so on its own an appointment
+running Tuesday to Thursday looks the same on Wednesday of a one-day view as one lasting only that day.
+The control says where it cut, on the view itself:
+
+| Attached property | |
+|---|---|
+| `SchedulerView.ContinuesBefore` | `bool`, read-only. The appointment began before this bar's first day. |
+| `SchedulerView.ContinuesAfter` | `bool`, read-only. The appointment goes on past this bar's last day. |
+
+Read them with `SchedulerView.GetContinuesBefore(view)` / `GetContinuesAfter(view)`. They are set
+before the view's `BindingContext`, so `OnBindingContextChanged` sees this bar's values, and they can
+also change without a rebind — the same appointment on the next day's page — so watch them in
+`OnPropertyChanged` or bind to them (`{Binding Source={RelativeSource Self}, Path=(scheduler:SchedulerView.ContinuesBefore)}`).
+Always `false` on a timed appointment and on an agenda row. The control draws no marks of its own.
+
 It can be tapped — `AppointmentTapped` — but not dragged; a long press does nothing. On a timeline a
 tap on the strip beside a bar, or on a `+N`, is reported as `HeaderTapped` for that day.
 

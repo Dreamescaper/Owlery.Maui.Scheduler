@@ -5,11 +5,15 @@ namespace Owlery.Maui.Scheduler.Internal;
 /// <param name="FirstDay">The column it starts in, already clipped to the page.</param>
 /// <param name="DaySpan">How many columns it covers on this page.</param>
 /// <param name="Line">Which line of the strip it is on, from the top.</param>
+/// <param name="ContinuesBefore">Whether the appointment began before the page.</param>
+/// <param name="ContinuesAfter">Whether it goes on past the page.</param>
 internal sealed record AllDayPlacement(
     ISchedulerAppointment Appointment,
     int FirstDay,
     int DaySpan,
-    int Line) : IAppointmentPlacement;
+    int Line,
+    bool ContinuesBefore = false,
+    bool ContinuesAfter = false) : IAppointmentPlacement;
 
 /// <summary>A page's all-day strip: what it shows, how tall it is, and what it could not fit.</summary>
 /// <param name="Placements">The bars shown, in the order they were packed.</param>
@@ -32,7 +36,16 @@ internal sealed record AllDayPageLayout(
 internal static class AllDayLayoutEngine
 {
     /// <summary>An all-day appointment clipped to a run of columns, before it has a line.</summary>
-    internal readonly record struct Span(ISchedulerAppointment Appointment, int First, int Last);
+    /// <remarks>
+    /// <see cref="ContinuesBefore"/> and <see cref="ContinuesAfter"/> record whether clipping cut it,
+    /// which once it is clipped can no longer be told from <see cref="First"/> and <see cref="Last"/>.
+    /// </remarks>
+    internal readonly record struct Span(
+        ISchedulerAppointment Appointment,
+        int First,
+        int Last,
+        bool ContinuesBefore = false,
+        bool ContinuesAfter = false);
 
     /// <summary>Something occupying a line across columns, for <see cref="Hide"/> to weigh.</summary>
     internal readonly record struct Occupant(int First, int Last, int Line);
@@ -66,7 +79,12 @@ internal static class AllDayLayoutEngine
                 continue;
 
             placements.Add(new AllDayPlacement(
-                spans[i].Appointment, spans[i].First, spans[i].Last - spans[i].First + 1, lines[i]));
+                spans[i].Appointment,
+                spans[i].First,
+                spans[i].Last - spans[i].First + 1,
+                lines[i],
+                spans[i].ContinuesBefore,
+                spans[i].ContinuesAfter));
             used = Math.Max(used, lines[i] + 1);
         }
 
@@ -98,7 +116,10 @@ internal static class AllDayLayoutEngine
             if (to < 0 || from >= columns)
                 continue;
 
-            found.Add((new Span(appointment, Math.Max(0, from), Math.Min(columns - 1, to)), first, last));
+            found.Add((
+                new Span(appointment, Math.Max(0, from), Math.Min(columns - 1, to), from < 0, to >= columns),
+                first,
+                last));
         }
 
         // OrderBy is stable, so appointments that tie keep the host's order — and with it their lines,

@@ -71,6 +71,7 @@ public class AllDayTests
         var harness = new SchedulerHarness(
             Monday,
             [TestAppointment.AllDay(Monday.AddDays(7), 1, "a"), TestAppointment.AllDay(Monday.AddDays(7), 1, "b")]);
+        harness.OpenAt(new TimeOnly(10, 0));
         var header = harness.Scheduler.HeaderHeight;
         var full = SchedulerGeometry.AllDayStripHeight(2);
         var scroll = harness.TimelineScrollY;
@@ -133,7 +134,7 @@ public class AllDayTests
         var harness = new SchedulerHarness(
             Monday,
             [TestAppointment.AllDay(Monday, 1, "a"), TestAppointment.AllDay(Monday, 1, "b")]);
-        harness.Relayout();
+        harness.OpenAt(new TimeOnly(10, 0));
         var header = harness.Scheduler.HeaderHeight;
         var full = SchedulerGeometry.AllDayStripHeight(2);
         var scroll = harness.TimelineScrollY;
@@ -157,6 +158,7 @@ public class AllDayTests
         // pushing it down.
         var timed = TestAppointment.At(Monday, "10:00", 1);
         var harness = new SchedulerHarness(Monday, [timed]);
+        harness.OpenAt(new TimeOnly(10, 0));
         var before = harness.TimelineScrollY;
 
         harness.Scheduler.ItemsSource = [timed, TestAppointment.AllDay(Monday, 1)];
@@ -267,6 +269,42 @@ public class AllDayTests
             Assert.That(centre, Is.EqualTo(new[] { "next" }));
             Assert.That(harness.OrphanedAppointments, Is.Empty);
         });
+    }
+
+    [Test]
+    public void A_bar_cut_by_the_page_says_which_way_the_appointment_continues()
+    {
+        // Tuesday to Thursday in a one-day view: on Wednesday the bar looks exactly like a one-day
+        // appointment unless the template is told it was cut at both ends.
+        var tuesday = Monday.AddDays(1);
+        var harness = new SchedulerHarness(tuesday.AddDays(1), [TestAppointment.AllDay(tuesday, 3, "trip")], visibleDays: 1);
+
+        var middle = harness.AllDayBars.Single(bar => harness.BoundsOf(bar).X >= CentreSlot * harness.PageStride
+            && harness.BoundsOf(bar).X < (CentreSlot + 1) * harness.PageStride);
+        var bars = harness.AllDayBars.ToDictionary(bar => (int)(harness.BoundsOf(bar).X / harness.PageStride));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Continues(bars[0]), Is.EqualTo((false, true)), "Tuesday");
+            Assert.That(Continues(middle), Is.EqualTo((true, true)), "Wednesday");
+            Assert.That(Continues(bars[2]), Is.EqualTo((true, false)), "Thursday");
+            // Set before the binding context, so a template that only reads on rebinding is right too.
+            Assert.That(middle.ContinuesSeenOnBind, Is.EqualTo((true, true)));
+        });
+
+        static (bool, bool) Continues(View view) =>
+            (SchedulerView.GetContinuesBefore(view), SchedulerView.GetContinuesAfter(view));
+    }
+
+    [Test]
+    public void A_bar_inside_the_page_continues_neither_way()
+    {
+        var harness = new SchedulerHarness(Monday, [TestAppointment.AllDay(Monday.AddDays(1), 2)]);
+        var bar = harness.AllDayBars.Single(view => (int)(harness.BoundsOf(view).X / harness.PageStride) == CentreSlot);
+
+        Assert.That(
+            (SchedulerView.GetContinuesBefore(bar), SchedulerView.GetContinuesAfter(bar)),
+            Is.EqualTo((false, false)));
     }
 
     [Test]

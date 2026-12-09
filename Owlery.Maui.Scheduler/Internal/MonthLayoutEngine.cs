@@ -5,11 +5,15 @@ namespace Owlery.Maui.Scheduler.Internal;
 /// <param name="CellIndex">The cell it starts in. A bar continuing from the row above starts in the row's first.</param>
 /// <param name="Line">Which line of the cell it is on, beneath the day number.</param>
 /// <param name="CellSpan">How many cells it covers, all in one week row. One for a timed appointment.</param>
+/// <param name="ContinuesBefore">Whether a bar began before this row, or before the grid.</param>
+/// <param name="ContinuesAfter">Whether a bar goes on past this row, or past the grid.</param>
 internal sealed record MonthPlacement(
     ISchedulerAppointment Appointment,
     int CellIndex,
     int Line,
-    int CellSpan = 1) : IAppointmentPlacement
+    int CellSpan = 1,
+    bool ContinuesBefore = false,
+    bool ContinuesAfter = false) : IAppointmentPlacement
 {
     /// <summary>
     /// A multi-day bar is placed once per week row it crosses, so the row it starts in is part of
@@ -139,7 +143,12 @@ internal static class MonthLayoutEngine
                 if (visible[i])
                 {
                     placements.Add(new MonthPlacement(
-                        spans[i].Appointment, rowStart + spans[i].First, lines[i], spans[i].Last - spans[i].First + 1));
+                        spans[i].Appointment,
+                        rowStart + spans[i].First,
+                        lines[i],
+                        spans[i].Last - spans[i].First + 1,
+                        spans[i].ContinuesBefore,
+                        spans[i].ContinuesAfter));
                 }
             }
 

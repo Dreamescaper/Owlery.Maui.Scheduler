@@ -248,6 +248,16 @@ agenda. Reconciliation reads a view's identity from the placement at its index, 
 is not a wider key: everything handed back to the host still goes through `Resolve` by `Key`, and a
 piece is still the host's appointment.
 
+A piece also says whether it was cut. Once a bar is clipped to a page or a week row, its first and last
+columns no longer say whether the appointment went on past them, so `AllDayLayoutEngine.SpansIn`
+records it as it clips, and the placement carries it as `ContinuesBefore` / `ContinuesAfter`. The
+control hands those to the template as read-only attached properties on the view rather than drawing
+marks itself: the bar is the host's template, and the host knows how its own bars should say "goes on".
+They are written before the binding context, because a pooled template typically reads everything in
+`OnBindingContextChanged`; and they change without a rebind when a page is laid out one day later
+and the same view is kept for the same appointment. Agenda rows do not carry them — a row is one day,
+not a bar, and its section already shows which day it is.
+
 ### Interaction
 
 All-day appointments can be tapped and not dragged. They are never in `PageSlot.Views` on a timeline,

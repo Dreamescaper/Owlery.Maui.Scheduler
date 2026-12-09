@@ -779,6 +779,15 @@ public partial class SchedulerView
     {
         var appointment = position.Appointment;
 
+        // Before the binding context, so a template reading them as it rebinds sees this piece's.
+        // Compared first: a write of an unchanged value is cheap, but this runs for every view on
+        // every pass.
+        if (GetContinuesBefore(view) != position.ContinuesBefore)
+            view.SetValue(ContinuesBeforePropertyKey, position.ContinuesBefore);
+
+        if (GetContinuesAfter(view) != position.ContinuesAfter)
+            view.SetValue(ContinuesAfterPropertyKey, position.ContinuesAfter);
+
         if (!ReferenceEquals(view.BindingContext, appointment))
             view.BindingContext = appointment;
 

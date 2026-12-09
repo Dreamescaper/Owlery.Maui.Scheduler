@@ -16,10 +16,14 @@ internal sealed class TestAppointmentView : ContentView
 
     public int BindingChanges { get; private set; }
 
+    /// <summary>What the cut marks read as the binding context last changed, as a template would.</summary>
+    public (bool Before, bool After) ContinuesSeenOnBind { get; private set; }
+
     protected override void OnBindingContextChanged()
     {
         base.OnBindingContextChanged();
         BindingChanges++;
+        ContinuesSeenOnBind = (SchedulerView.GetContinuesBefore(this), SchedulerView.GetContinuesAfter(this));
     }
 }
 
@@ -280,6 +284,20 @@ internal sealed class SchedulerHarness
     public void DetachFromWindow() => page.Content = null;
 
     public void ReattachToWindow() => page.Content = Scheduler;
+
+    /// <summary>Opens the timeline at a fixed time, with nothing left owed to the scroll.</summary>
+    /// <remarks>
+    /// Left alone, the timeline opens near the current time, and the request made during the load
+    /// inside the constructor comes before the harness stands in for the platform scroll, so it stays
+    /// owed. A test reading the scroll would then pass or fail depending on the hour it ran at.
+    /// </remarks>
+    public void OpenAt(TimeOnly time)
+    {
+        Scheduler.InitialScrollTime = time;
+        DetachFromWindow();
+        ReattachToWindow();
+        Relayout();
+    }
 
     public void ScrollVerticallyTo(double y)
     {

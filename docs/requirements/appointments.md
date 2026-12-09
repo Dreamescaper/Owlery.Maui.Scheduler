@@ -86,6 +86,10 @@ all — and is counted on each of them — rather than appearing to end early.
 **APT-24** All-day appointments are drawn from the same template as timed ones, which can tell them
 apart.
 
+**APT-24a** A bar cut at the edge of a page or of a month's week row tells its template which ends
+were cut, so an appointment that runs on past the days in view can be drawn differently from one
+that ends there.
+
 ## Reacting to changes
 
 **APT-14** When the host supplies a different set of appointments, the calendar reflects it without

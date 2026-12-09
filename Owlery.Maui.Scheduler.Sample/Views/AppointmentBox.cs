@@ -76,7 +76,26 @@ public sealed class AppointmentBox : Border
     protected override void OnBindingContextChanged()
     {
         base.OnBindingContextChanged();
+        Render();
+    }
 
+    /// <summary>
+    /// A bar cut at the page's edge says so. The control can move the cut without rebinding — the same
+    /// appointment on a page one day later — so the change is watched as well as read on binding.
+    /// </summary>
+    protected override void OnPropertyChanged(string? propertyName = null)
+    {
+        base.OnPropertyChanged(propertyName);
+
+        if (propertyName == SchedulerView.ContinuesBeforeProperty.PropertyName
+            || propertyName == SchedulerView.ContinuesAfterProperty.PropertyName)
+        {
+            Render();
+        }
+    }
+
+    private void Render()
+    {
         if (BindingContext is not SampleAppointment appointment)
             return;
 
@@ -87,7 +106,9 @@ public sealed class AppointmentBox : Border
         Stroke = ink;
 
         subjectLabel.TextColor = ink;
-        subjectLabel.Text = $"{appointment.Subject} · {appointment.Person}";
+        var before = SchedulerView.GetContinuesBefore(this) ? "« " : "";
+        var after = SchedulerView.GetContinuesAfter(this) ? " »" : "";
+        subjectLabel.Text = $"{before}{appointment.Subject} · {appointment.Person}{after}";
 
         detailLabel.TextColor = ink;
         // An all-day bar sits in the strip above the hours, which is one short line tall — the

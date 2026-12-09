@@ -83,6 +83,7 @@ public class DragAcrossWeeksTests
         var harness = new SchedulerHarness(
             Monday,
             [Wednesday10(), .. Enumerable.Range(0, 3).Select(n => TestAppointment.AllDay(nextWeek, 1, $"all-day {n}"))]);
+        harness.OpenAt(new TimeOnly(9, 0));
         harness.Scheduler.AllowDragAcrossPeriods = true;
 
         var grab = harness.PointAt(CentreSlot, 2, TimeSpan.Parse("10:30"));

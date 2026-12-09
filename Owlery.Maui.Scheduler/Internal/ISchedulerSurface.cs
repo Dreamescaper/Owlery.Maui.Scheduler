@@ -20,6 +20,13 @@ internal interface IAppointmentPlacement
     /// which it treats as out of contract and hands one of them back.
     /// </remarks>
     object Identity => Appointment.Key;
+
+    /// <summary>Whether the appointment began before the first day this piece of it shows.</summary>
+    /// <remarks>Only ever true of an all-day bar cut at a page's or a week row's edge.</remarks>
+    bool ContinuesBefore => false;
+
+    /// <summary>Whether the appointment goes on past the last day this piece of it shows.</summary>
+    bool ContinuesAfter => false;
 }
 
 /// <summary>

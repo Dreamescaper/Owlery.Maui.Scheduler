@@ -213,6 +213,16 @@ public class MonthLayoutEngineTests
     }
 
     [Test]
+    public void Each_piece_of_a_bar_crossing_a_week_says_which_way_it_continues()
+    {
+        var result = Layout(TestAppointment.AllDay(Cell(5), 4));
+
+        Assert.That(
+            result.Placements.Select(p => (p.ContinuesBefore, p.ContinuesAfter)),
+            Is.EqualTo(new[] { (false, true), (true, false) }));
+    }
+
+    [Test]
     public void The_pieces_of_one_bar_are_told_apart_by_the_row_they_are_in()
     {
         // Reconciliation matches views by identity; two pieces sharing one would leave one of them
