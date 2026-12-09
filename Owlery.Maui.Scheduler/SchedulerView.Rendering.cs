@@ -435,9 +435,17 @@ public partial class SchedulerView
         if (recentring)
             return;
 
-        var (laidOut, reach, shown) = ViewMode is SchedulerViewMode.Timeline
-            ? StripAt(pagerScroll.ScrollX)
-            : (0, 0, 0);
+        var timeline = ViewMode is SchedulerViewMode.Timeline;
+        var (laidOut, reach, shown) = timeline ? StripAt(pagerScroll.ScrollX) : (0, 0, 0);
+
+        // Unfolding or folding: the same three heights a swipe uses, between where the strip was
+        // and where it is going, so a frame of it lays nothing out either.
+        if (timeline && allDayFoldFrom is { } from)
+        {
+            laidOut = Math.Min(from, shown);
+            reach = Math.Max(from, shown);
+            shown = from + (shown - from) * allDayFoldProgress;
+        }
 
         // Owed to the scroll once the body has actually been resized, which is a layout pass away.
         if (initialised && ViewMode is SchedulerViewMode.Timeline)
@@ -448,6 +456,33 @@ public partial class SchedulerView
         allDayStripShown = shown;
         ApplyHeaderStripHeight();
         ApplyStripOverlay();
+        UpdateAllDayChevron();
+    }
+
+    /// <summary>
+    /// Shows the chevron while the page on screen has more than <see cref="AllDayMaxLines"/> lines to
+    /// show — folded away, or unfolded and able to fold — pointing the way a tap would take it.
+    /// </summary>
+    private void UpdateAllDayChevron()
+    {
+        var centre = slots[1];
+        var foldable = ViewMode is SchedulerViewMode.Timeline && (geometry.AllDayExpanded
+            ? centre.AllDayLines > geometry.AllDayMaxLines
+            : centre.AllDayOverflow.Any(hidden => hidden > 0));
+
+        if (allDayChevron.IsVisible != foldable)
+            allDayChevron.IsVisible = foldable;
+
+        if (allDayChevronDrawable.PointsUp != geometry.AllDayExpanded)
+        {
+            allDayChevronDrawable.PointsUp = geometry.AllDayExpanded;
+            allDayChevron.Invalidate();
+        }
+
+        var description = geometry.AllDayExpanded ? "Show fewer all-day appointments" : "Show all all-day appointments";
+
+        if (SemanticProperties.GetDescription(allDayChevron) != description)
+            SemanticProperties.SetDescription(allDayChevron, description);
     }
 
     /// <summary>

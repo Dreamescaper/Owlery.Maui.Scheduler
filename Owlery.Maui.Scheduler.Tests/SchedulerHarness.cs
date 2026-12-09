@@ -601,6 +601,16 @@ internal sealed class SchedulerHarness
     public IReadOnlyList<TestAppointmentView> AllDayBars =>
         headerStrip is null ? [] : [.. headerStrip.OfType<TestAppointmentView>().Where(view => view.IsVisible)];
 
+    /// <summary>The chevron beside the strip that folds and unfolds it.</summary>
+    public GraphicsView AllDayChevron =>
+        Descendants(Scheduler).OfType<GraphicsView>().Single(view => view.Drawable is AllDayChevronDrawable);
+
+    /// <summary>Whether the chevron points up, which is the way a tap folds.</summary>
+    public bool AllDayChevronPointsUp => ((AllDayChevronDrawable)AllDayChevron.Drawable).PointsUp;
+
+    /// <summary>Taps the chevron beside the strip.</summary>
+    public void TapAllDayChevron() => SendTap(AllDayChevron, new Point(10, 10));
+
     /// <summary>How tall the header strip asks to be — the day headers plus the all-day strip.</summary>
     public double HeaderStripHeight => headerStrip!.HeightRequest;
 
@@ -643,6 +653,9 @@ internal sealed class SchedulerHarness
     /// uncover the all-day strip.
     /// </summary>
     public double BodyDrawnTop => BodyTop + timelineScroll.TranslationY;
+
+    /// <summary>Where the start of the hour grid would draw before clipping.</summary>
+    public double HourGridDrawnTop => BodyDrawnTop + pagerScroll.TranslationY - TimelineScrollY;
 
     /// <summary>Taps a line of the all-day strip, in a column addressed like <see cref="TapHeader"/>.</summary>
     public void TapAllDay(int slotIndex, int dayIndex, int line) =>

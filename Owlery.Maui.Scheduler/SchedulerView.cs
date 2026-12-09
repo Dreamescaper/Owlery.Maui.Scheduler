@@ -44,6 +44,9 @@ public partial class SchedulerView : ContentView
     private const double EdgeScrollStepDp = 14;
     private const int EdgeScrollIntervalMs = 60;
     private const int DayCountAnimationMs = 220;
+    private const string AllDayFoldAnimationName = "SchedulerAllDayFold";
+    private const int AllDayFoldAnimationMs = 220;
+    private const double AllDayChevronHeight = SchedulerGeometry.AllDayLineHeight + SchedulerGeometry.AllDayLineGap * 2;
     private const string DayCountAnimationName = "SchedulerDayCount";
     private const double GhostOpacity = 0.5;
     private const double LiftedOpacity = 0.85;
@@ -110,6 +113,17 @@ public partial class SchedulerView : ContentView
     private readonly AppointmentViewPool allDayPool;
     private readonly AllDayStripDrawable allDayDrawable;
     private readonly GraphicsView allDayView;
+
+    /// <summary>Folds and unfolds the strip, in the corner beside it above the hour gutter.</summary>
+    private readonly GraphicsView allDayChevron;
+    private readonly AllDayChevronDrawable allDayChevronDrawable;
+
+    /// <summary>
+    /// The strip height shown when an unfold or fold began, while it animates to the new one; null at
+    /// rest. See <see cref="UpdateAllDayStrip"/>.
+    /// </summary>
+    private double? allDayFoldFrom;
+    private double allDayFoldProgress;
 
     /// <summary>The rule closing the strip off from the hours, moved by translation alone.</summary>
     private readonly BoxView allDayRule;
@@ -200,6 +214,7 @@ public partial class SchedulerView : ContentView
 
     /// <summary>The timeline offset asked for and not yet seen applied, or null when none is owed.</summary>
     private double? pendingTimelineScrollTarget;
+    private bool compensatingStripScroll;
 
     /// <summary>Re-asks for an offset the platform clamped away, for a bounded number of frames.</summary>
     /// <remarks>
@@ -464,6 +479,19 @@ public partial class SchedulerView : ContentView
         // A tap on a bar is resolved by OnHeaderTapped, by arithmetic, like the rest of the strip.
         allDayPool = new AppointmentViewPool(headerSurface) { ViewCreated = view => view.InputTransparent = true };
 
+        allDayChevronDrawable = new AllDayChevronDrawable();
+        allDayChevron = new GraphicsView
+        {
+            Drawable = allDayChevronDrawable,
+            IsVisible = false,
+            HorizontalOptions = LayoutOptions.Start,
+            VerticalOptions = LayoutOptions.Start,
+            HeightRequest = AllDayChevronHeight
+        };
+        var chevronTap = new TapGestureRecognizer();
+        chevronTap.Tapped += (_, _) => IsAllDayExpanded = !IsAllDayExpanded;
+        allDayChevron.GestureRecognizers.Add(chevronTap);
+
         headerClip = new Grid { IsClippedToBounds = true };
         headerClip.Add(headerSurface);
 
@@ -481,6 +509,8 @@ public partial class SchedulerView : ContentView
         };
         headerGrid.Add(headerCorner, 0);
         headerGrid.Add(headerClip, 1);
+        headerGrid.Add(allDayChevron);
+        Grid.SetColumnSpan(allDayChevron, 2);
 
         for (var i = 0; i < slots.Length; i++)
             slots[i] = CreateSlot();
@@ -580,9 +610,14 @@ public partial class SchedulerView : ContentView
     }
 
     /// <summary>Asks for a vertical offset, and keeps asking while the platform cannot take it.</summary>
-    private void RequestTimelineScroll(double target)
+    private void RequestTimelineScroll(double target, bool preserveStripPosition = false)
     {
         pendingTimelineScrollTarget = target;
+        var updateStripOverlay = compensatingStripScroll || preserveStripPosition;
+        compensatingStripScroll = preserveStripPosition;
+
+        if (updateStripOverlay)
+            ApplyStripOverlay();
 
         AskForVerticalOffset(target);
 
@@ -681,6 +716,12 @@ public partial class SchedulerView : ContentView
     {
         pendingTimelineScrollTarget = null;
         verticalScrollRetryTimer?.Stop();
+
+        if (compensatingStripScroll)
+        {
+            compensatingStripScroll = false;
+            ApplyStripOverlay();
+        }
     }
 
     /// <summary>Puts the timeline's opening time at the top of the viewport, as far as it reaches.</summary>
@@ -923,15 +964,24 @@ public partial class SchedulerView : ContentView
         bodyStripHeight += grownBy;
         ApplyStripOverlay();
 
-        if (pendingTimelineScrollTarget is not null)
+        if (pendingTimelineScrollTarget is not null && !compensatingStripScroll)
             return;
 
-        var from = verticalScroll.ScrollY;
+        var from = pendingTimelineScrollTarget ?? verticalScroll.ScrollY;
         var furthest = Math.Max(0, geometry.ContentHeight - geometry.ViewportHeight);
         var target = Math.Clamp(from + grownBy, 0, furthest);
 
         if (Math.Abs(target - from) >= 0.5)
-            _ = verticalScroll.ScrollToAsync(0, target, false);
+        {
+            // The native scroll view may still have its old bounds during SizeChanged. A large
+            // expansion can need an offset that only fits after those bounds catch up.
+            var oldFurthest = Math.Max(0, geometry.ContentHeight - geometry.ViewportHeight - grownBy);
+
+            if (compensatingStripScroll || (target > oldFurthest && PagerAtRest && !dragArmed))
+                RequestTimelineScroll(target, preserveStripPosition: true);
+            else
+                _ = verticalScroll.ScrollToAsync(0, target, false);
+        }
 
         var residue = target - from - grownBy;
 
@@ -951,6 +1001,59 @@ public partial class SchedulerView : ContentView
         // runs for every size reallocation, and a resize leaves every description still correct.
         view.describedByView.Clear();
         view.ApplyGeometry();
+    }
+
+    private static void OnAllDayFoldChanged(BindableObject bindable, object oldValue, object newValue)
+        => ((SchedulerView)bindable).ChangeAllDayFold();
+
+    /// <summary>
+    /// Lays the all-day strips out again folded or unfolded, and animates the strip to its new height.
+    /// </summary>
+    /// <remarks>
+    /// Only the strips: the hour grid does not change. Off the timeline, or before the first layout,
+    /// there is nothing to change — <see cref="ApplyTimelineChrome"/> reads both properties on the way
+    /// back. Not animated without a platform, like the day-count change, nor mid-swipe, where the
+    /// strip is already following the pager.
+    /// </remarks>
+    private void ChangeAllDayFold()
+    {
+        if (ViewMode is not SchedulerViewMode.Timeline || !initialised)
+            return;
+
+        var from = allDayStripShown;
+        var animate = Handler is not null && IsLoaded && PagerAtRest;
+
+        this.AbortAnimation(AllDayFoldAnimationName);
+
+        geometry.AllDayMaxLines = AllDayMaxLines;
+        geometry.AllDayExpanded = IsAllDayExpanded;
+
+        if (animate)
+        {
+            allDayFoldFrom = from;
+            allDayFoldProgress = 0;
+        }
+
+        for (var i = 0; i < slots.Length; i++)
+            PopulateAllDay(slots[i], i);
+
+        if (!animate)
+            return;
+
+        new Animation(
+            progress =>
+            {
+                allDayFoldProgress = progress;
+                UpdateAllDayStrip();
+            },
+            0,
+            1,
+            Easing.CubicInOut)
+            .Commit(this, AllDayFoldAnimationName, length: AllDayFoldAnimationMs, finished: (_, _) =>
+            {
+                allDayFoldFrom = null;
+                UpdateAllDayStrip();
+            });
     }
 
     private static void OnVisibleDaysChanged(BindableObject bindable, object oldValue, object newValue)
@@ -1161,6 +1264,12 @@ public partial class SchedulerView : ContentView
         headerCorner.Text = TimeZoneAbbreviation();
 
         geometry.AllDayTop = HeaderHeight;
+        geometry.AllDayMaxLines = AllDayMaxLines;
+        geometry.AllDayExpanded = IsAllDayExpanded;
+        // When the host hides the hour gutter, keep the chevron at the foot of the day header.
+        allDayChevron.WidthRequest = Math.Max(TimeGutterWidth, AllDayChevronHeight);
+        var chevronTop = TimeGutterWidth >= AllDayChevronHeight ? HeaderHeight : Math.Max(0, HeaderHeight - AllDayChevronHeight);
+        allDayChevron.Margin = new Thickness(0, chevronTop, 0, 0);
         ApplyHeaderStripHeight();
         ApplyStripOverlay();
         allDayView.Invalidate();
@@ -1233,10 +1342,18 @@ public partial class SchedulerView : ContentView
         var offset = timeline ? shown - bodyStripHeight : 0;
 
         if (Math.Abs(verticalScroll.TranslationY - offset) >= 0.01)
-        {
             verticalScroll.TranslationY = offset;
-            gutter.View.TranslationY = -offset;
-            pagerScroll.TranslationY = -offset;
+
+        // Keep the hours in place until the resized native scroll view takes the full offset.
+        var contentOffset = -offset;
+
+        if (timeline && compensatingStripScroll && pendingTimelineScrollTarget is { } target)
+            contentOffset += verticalScroll.ScrollY - target;
+
+        if (Math.Abs(pagerScroll.TranslationY - contentOffset) >= 0.01)
+        {
+            gutter.View.TranslationY = contentOffset;
+            pagerScroll.TranslationY = contentOffset;
         }
 
         if (Math.Abs(allDayRule.TranslationY - shown) >= 0.01)
@@ -1268,6 +1385,8 @@ public partial class SchedulerView : ContentView
         // agenda's gate: the timeline scrolls too, and this is the only report either of them gets.
         if (pendingTimelineScrollTarget is { } requestedTop && Math.Abs(e.ScrollY - requestedTop) < 0.5)
             EndTimelineScroll();
+        else if (compensatingStripScroll)
+            ApplyStripOverlay();
 
         if (ViewMode is not SchedulerViewMode.Agenda || !initialised)
             return;
@@ -1564,6 +1683,7 @@ public partial class SchedulerView : ContentView
         headerCorner.WidthRequest = 0;
         headerCorner.Text = string.Empty;
         headerGrid.IsVisible = false;
+        allDayChevron.IsVisible = false;
         ApplyHeaderRowHeight();
         ApplyStripOverlay();
 
@@ -1584,6 +1704,7 @@ public partial class SchedulerView : ContentView
         gutter.Hide();
         headerCorner.WidthRequest = 0;
         headerCorner.Text = string.Empty;
+        allDayChevron.IsVisible = false;
 
         ApplyHeaderStripHeight();
         ApplyStripOverlay();
@@ -1614,6 +1735,8 @@ public partial class SchedulerView : ContentView
         gridDrawable.WorkingTime = workingTime;
 
         allDayRule.Color = GridLineColor;
+        allDayChevronDrawable.Color = SecondaryTextColor;
+        allDayChevron.Invalidate();
         allDayDrawable.OverflowTextColor = SecondaryTextColor;
         allDayView.Invalidate();
 

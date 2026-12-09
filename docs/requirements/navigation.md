@@ -68,7 +68,8 @@ single day from a week. A month does not report it: its header names weekdays ra
 one column stands for six of them.
 
 **NAV-29a** The all-day strip (APT-20) is part of the header. A tap on one of its bars reports that
-appointment; a tap anywhere else in it reports the day, as NAV-29.
+appointment. A tap on a hidden-appointment count expands the strip (APT-23a). A tap in the remaining
+space reports the day, as NAV-29.
 
 ## The vertical timeline
 

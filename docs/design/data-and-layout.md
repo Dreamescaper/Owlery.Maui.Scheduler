@@ -219,10 +219,17 @@ translation, which is measured against the height the body actually has. A strip
 day has less above it to give back than it took, so there the hours move by the shortfall — and a drag
 is corrected by that residue, since touch points arrive in the timeline's coordinates.
 
-The strip is capped at `SchedulerGeometry.MaxAllDayLines`, three, because its height comes out of
-the hours below rather than scrolling with them, and an uncapped strip on a phone could leave no
-timeline at all. Overflow is drawn as a bare `+N`: a timeline column can be a seventh of a phone, where the
-month's "+N more" does not fit.
+The collapsed strip uses the host's `AllDayMaxLines` (three by default). Overflow is drawn as
+`+N` to fit even a narrow day column. Tapping a count or the gutter chevron sets the two-way
+`IsAllDayExpanded` property. The expanded strip stays in the same header layout and uses the full
+number of lines, so there is one tap coordinate space and no nested scroll view. Its height comes
+out of the time grid. The chevron stays by the top of the strip so it can collapse even a strip that
+takes up the available height. The expansion state belongs to the control. Each page sizes its own
+strip and shows the chevron only if that page would overflow when collapsed.
+
+Folding and unfolding reuse the three-height layout and scroll compensation from paging. The
+transition lays out the all-day bars once and moves the edge of the body. When a swipe starts, the
+strip follows the pager again.
 
 **A height change must not rebuild.** The strip changes the body's height, and a height change
 reaches `UpdateViewport`, which used to apply geometry — re-laying out all three pages — for any

@@ -14,9 +14,15 @@ public partial class SchedulerView
         // later rebuild happened to reset it.
         headerSurface.TranslationX = -pagerScroll.ScrollX;
 
-        // The strip follows the swipe rather than jumping when it settles.
+        // The strip follows the swipe rather than jumping when it settles. A fold still animating
+        // gives way to it: the two would each be blending the strip towards a different height.
         if (ViewMode is SchedulerViewMode.Timeline)
+        {
+            if (allDayFoldFrom is not null && !PagerAtRest)
+                this.AbortAnimation(AllDayFoldAnimationName);
+
             UpdateAllDayStrip();
+        }
     }
 
     /// <summary>

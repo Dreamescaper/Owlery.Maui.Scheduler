@@ -43,20 +43,26 @@ internal sealed class SchedulerGeometry : PageGeometry
     public const double AllDayLineGap = 2;
 
     /// <summary>
-    /// The most lines the all-day strip grows to. Past this a column gives its last line to a count
-    /// of what it could not show, the way a month cell does.
+    /// The most lines the folded all-day strip shows. Past this a column gives its last line to a
+    /// count of what it could not show, the way a month cell does. <c>AllDayMaxLines</c>.
     /// </summary>
     /// <remarks>
     /// The strip is taken from the hours below it rather than scrolled with them, so an uncapped one
     /// could leave a phone with no timeline at all on a busy week.
     /// </remarks>
-    public const int MaxAllDayLines = 3;
+    public int AllDayMaxLines { get; set; } = 3;
 
-    /// <summary>
-    /// Where the all-day strip begins in the header strip's own space — directly beneath the day
-    /// headers, so it is <c>HeaderHeight</c>.
-    /// </summary>
+    /// <summary>Whether the strip is unfolded to show every line. <c>IsAllDayExpanded</c>.</summary>
+    public bool AllDayExpanded { get; set; }
+
+    /// <summary>How many lines the strip packs into: every one unfolded, the cap folded.</summary>
+    public int AllDayLineLimit => AllDayExpanded ? int.MaxValue : AllDayMaxLines;
+
+    /// <summary>Where the all-day strip begins in the header's coordinate space.</summary>
     public double AllDayTop { get; set; }
+
+    /// <summary>Where a line of the all-day strip starts, from the top of the strip.</summary>
+    public static double AllDayLineTop(int line) => AllDayLineGap + line * (AllDayLineHeight + AllDayLineGap);
 
     /// <summary>How tall the all-day strip is for a number of lines. Nothing at all for none.</summary>
     public static double AllDayStripHeight(int lines) =>

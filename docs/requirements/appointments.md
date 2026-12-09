@@ -79,9 +79,14 @@ were on screen: the strip covers the top of them rather than pushing them down. 
 a strip closing while the timeline is scrolled to within its height of the top of the day, where the
 hours move down by the difference. A drag in progress keeps tracking the time under the finger.
 
-**APT-23** The strip is at most three lines tall. A day with more than fits gives its last line to a
-count of what is not shown, and a bar that cannot be shown on every one of its days is not shown at
-all — and is counted on each of them — rather than appearing to end early.
+**APT-23** The strip starts collapsed and shows up to three lines by default. The host can change
+that limit. A day with more than fits gives its last line to a count of what is hidden. A bar that
+does not fit on all its days is counted on each of them so that it never appears to end early.
+
+**APT-23a** Tapping the count or the chevron expands the strip to its full height, reducing the space
+for the hours. The strip has no vertical scrolling. The chevron collapses it again. The chevron is
+shown on pages that can overflow when collapsed. The expanded state remains selected through
+navigation, including pages with a short or empty strip. The host can also read or set that state.
 
 **APT-24** All-day appointments are drawn from the same template as timed ones, which can tell them
 apart.

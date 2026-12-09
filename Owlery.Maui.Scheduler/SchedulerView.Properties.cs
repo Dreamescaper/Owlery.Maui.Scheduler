@@ -80,6 +80,15 @@ public partial class SchedulerView
         nameof(AgendaEmptyText), typeof(string), typeof(SchedulerView), "No appointments",
         propertyChanged: OnAgendaEmptyTextChanged);
 
+    public static readonly BindableProperty IsAllDayExpandedProperty = BindableProperty.Create(
+        nameof(IsAllDayExpanded), typeof(bool), typeof(SchedulerView), false,
+        BindingMode.TwoWay, propertyChanged: OnAllDayFoldChanged);
+
+    public static readonly BindableProperty AllDayMaxLinesProperty = BindableProperty.Create(
+        nameof(AllDayMaxLines), typeof(int), typeof(SchedulerView), 3,
+        coerceValue: (_, value) => Math.Max(1, (int)value),
+        propertyChanged: OnAllDayFoldChanged);
+
     public static readonly BindableProperty MonthOverflowFormatProperty = BindableProperty.Create(
         nameof(MonthOverflowFormat), typeof(string), typeof(SchedulerView), "+{0} more",
         propertyChanged: OnAppearanceChanged);
@@ -294,6 +303,32 @@ public partial class SchedulerView
     {
         get => (DataTemplate?)GetValue(MonthAppointmentTemplateProperty);
         set => SetValue(MonthAppointmentTemplateProperty, value);
+    }
+
+    /// <summary>
+    /// Whether the timeline's all-day strip is unfolded to show every line rather than
+    /// <see cref="AllDayMaxLines"/>. <b>Two-way</b>: the control sets it when the reader taps the
+    /// chevron beside the strip or a <c>+N</c> in it.
+    /// </summary>
+    /// <remarks>
+    /// Kept across navigation: a day with nothing folded away shows the strip it needs, and the next
+    /// busy day opens unfolded. The expanded strip grows to its full height above the hour grid and
+    /// reduces the space available for the hours. The strip itself has no vertical scrolling.
+    /// </remarks>
+    public bool IsAllDayExpanded
+    {
+        get => (bool)GetValue(IsAllDayExpandedProperty);
+        set => SetValue(IsAllDayExpandedProperty, value);
+    }
+
+    /// <summary>
+    /// How many lines the folded all-day strip shows. A day with more gives the last of them to a
+    /// <c>+N</c> count. At least 1; 3 by default.
+    /// </summary>
+    public int AllDayMaxLines
+    {
+        get => (int)GetValue(AllDayMaxLinesProperty);
+        set => SetValue(AllDayMaxLinesProperty, value);
     }
 
     /// <summary>

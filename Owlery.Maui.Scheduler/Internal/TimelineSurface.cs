@@ -73,7 +73,7 @@ internal sealed class TimelineSurface(SchedulerGeometry geometry, Func<int> snap
 
     /// <summary>Lays out a page's all-day strip. The hour grid's own <see cref="Layout"/> leaves those out.</summary>
     public AllDayPageLayout LayoutAllDay(IEnumerable<ISchedulerAppointment> items, DateOnly pageStart) =>
-        AllDayLayoutEngine.Layout(items, pageStart, geometry.VisibleDays, SchedulerGeometry.MaxAllDayLines);
+        AllDayLayoutEngine.Layout(items, pageStart, geometry.VisibleDays, geometry.AllDayLineLimit);
 
     /// <summary>
     /// Where an all-day bar sits within its page of the header strip, beneath the day headers.
@@ -88,8 +88,7 @@ internal sealed class TimelineSurface(SchedulerGeometry geometry, Func<int> snap
 
         return new Rect(
             placement.FirstDay * dayWidth + AppointmentGap,
-            geometry.AllDayTop + SchedulerGeometry.AllDayLineGap
-                + placement.Line * (SchedulerGeometry.AllDayLineHeight + SchedulerGeometry.AllDayLineGap),
+            geometry.AllDayTop + SchedulerGeometry.AllDayLineTop(placement.Line),
             Math.Max(1, placement.DaySpan * dayWidth - AppointmentGap * 2),
             SchedulerGeometry.AllDayLineHeight);
     }

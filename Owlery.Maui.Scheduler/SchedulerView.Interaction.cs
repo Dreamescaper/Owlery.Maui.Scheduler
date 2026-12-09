@@ -117,8 +117,8 @@ public partial class SchedulerView
     /// <see cref="TimelineSurface.DateAt"/> resolves the grid in. Nothing has to undo the scroll.
     /// <para>
     /// The all-day bars sit on this strip rather than on the drawing surface, so this is where they are
-    /// hit-tested too. A tap beside them, or on a column's count of what did not fit, is a tap on that
-    /// day's header.
+    /// hit-tested too. A tap on a column's count expands the strip. A tap beside the bars and count
+    /// is a tap on that day's header.
     /// </para>
     /// <para>
     /// Silent outside the timeline. A month header names weekdays rather than dates, and an agenda
@@ -139,6 +139,12 @@ public partial class SchedulerView
             return;
         }
 
+        if (IsOnAllDayOverflow(point))
+        {
+            IsAllDayExpanded = true;
+            return;
+        }
+
         if (HeaderTapped is null)
             return;
 
@@ -146,6 +152,30 @@ public partial class SchedulerView
             return;
 
         HeaderTapped.Invoke(this, new SchedulerHeaderTappedEventArgs(Moment(date.ToDateTime(TimeOnly.MinValue))));
+    }
+
+    /// <summary>Whether the tapped column has a count on the strip's final line.</summary>
+    private bool IsOnAllDayOverflow(Point point)
+    {
+        if (geometry.AllDayExpanded || geometry.PageSpan <= 0 || geometry.DayWidth <= 0)
+            return false;
+
+        var top = SchedulerGeometry.AllDayLineTop(geometry.AllDayMaxLines - 1) + HeaderHeight;
+
+        if (point.Y < top || point.Y >= top + SchedulerGeometry.AllDayLineHeight)
+            return false;
+
+        // Use the same animated column positions as the count's drawing.
+        var x = point.X - geometry.AnimationOffsetX;
+        var slot = (int)Math.Floor(x / geometry.PageSpan);
+
+        if (slot < 0 || slot >= slots.Length)
+            return false;
+
+        var day = (int)((x - slot * geometry.PageSpan) / geometry.DayWidth);
+        var overflow = slots[slot].AllDayOverflow;
+
+        return day < overflow.Count && overflow[day] > 0;
     }
 
     /// <summary>Reports the time the hour gutter was tapped at, snapped like a cell tap.</summary>

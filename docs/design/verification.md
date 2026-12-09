@@ -564,7 +564,15 @@ swipe onto a day with an all-day appointment showed the strip growing in step wi
 labels still fixed. `xcrun simctl io recordVideo` is no use for this:
 it writes a frame only when the screen changes, and loses the last ones when stopped.
 
+Expansion and collapse were verified on the same simulator with the sample's generated data at
+2,500 appointments per month. An AXe tap on `+N` expanded a three-line strip to 13 lines, and a tap on
+the gutter chevron collapsed it again. The hour labels shared the same positions in the three
+settled states. The first build's large expansion lost part of the compensated scroll because the
+native scroll view still clamped against its previous viewport. While it catches up, the strip
+temporarily translates the hour grid by the amount still owed and retries the offset after layout.
+Both transitions were recorded.
+
 **Not yet checked on a device:** a tap on a bar (`adb shell input tap` on Android, per §15 — not
 `maui devflow ui tap`), the strip closing while scrolled to the top of the day, a navigation slide onto a
-week with more all-day lines, the `+N` count, the month's bars and the agenda's repeated rows, and
-anything on Android. The headless suite covers the arithmetic and the reconciliation of all of them.
+week with more all-day lines, the month's bars and the agenda's repeated rows, and anything on Android.
+The headless suite covers the arithmetic and the reconciliation of all of them.

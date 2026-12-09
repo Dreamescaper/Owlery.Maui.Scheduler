@@ -25,8 +25,7 @@ internal sealed class AllDayStripDrawable(SchedulerGeometry geometry, PageSlot[]
             return;
 
         var culture = CultureInfo.InvariantCulture;
-        var markerY = (float)(SchedulerGeometry.AllDayLineGap
-            + (SchedulerGeometry.MaxAllDayLines - 1) * (SchedulerGeometry.AllDayLineHeight + SchedulerGeometry.AllDayLineGap));
+        var markerY = (float)SchedulerGeometry.AllDayLineTop(geometry.AllDayMaxLines - 1);
 
         canvas.FontColor = OverflowTextColor;
         canvas.FontSize = 10;

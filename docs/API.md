@@ -187,6 +187,8 @@ In `Agenda`:
 | `FirstDayOfWeek` | `DayOfWeek` | `Monday` | Which day starts the week. Only applies when `VisibleDays` is 7 — shorter pages start on `DisplayDate` instead, which is what puts today in the leading column. |
 | `TimeGutterWidth` | `double` | `52` | Width of the fixed left column holding the hour labels. |
 | `HeaderHeight` | `double` | `52` | Height of the day-name/day-number strip above the grid. A timeline's all-day strip, when there is one, sits beneath it and adds to the header; this value does not include it. |
+| `AllDayMaxLines` | `int` | `3` | Maximum lines shown in the collapsed all-day strip, including any `+N` count on the last line. Values below 1 are treated as 1. |
+| `IsAllDayExpanded` | `bool` | `false` | Two-way. Shows the full all-day strip when true. Tapping `+N` sets it to true and tapping the chevron toggles it. The value is retained across navigation. |
 | `TimeFormat` | `string` | `"HH:mm"` | Format string for hour-gutter labels and the drag time indicator. |
 | `TimeZone` | `TimeZoneInfo` | `TimeZoneInfo.Local` | The zone the calendar is displayed in: the axis appointments are placed on, and the clock behind *today* and the current-time line. It does not decide what your data means — see [`ISchedulerAppointment`](#ischedulerappointment). |
 
@@ -194,9 +196,8 @@ Appointments falling outside `StartHour`–`EndHour` are clipped to the visible 
 appointment running past midnight is clipped to its own day. All-day appointments are not on the hour
 grid at all — see [All-day appointments](#all-day-appointments).
 
-**Changing any property in this group rebuilds all three rendered weeks.** They are configuration, not
-per-frame state — set them once rather than animating them. `InitialScrollTime` is the exception: it
-rebuilds nothing and is read the next time the timeline appears.
+Changing timeline geometry can rebuild all three rendered weeks. The all-day properties only
+rebuild the all-day strips. `InitialScrollTime` is read the next time the timeline appears.
 
 ### Working time and shading
 
@@ -369,7 +370,7 @@ rebind appointment views.
 | `AppointmentDragStarting` | `SchedulerAppointmentDragStartingEventArgs` | A long press has been held on an appointment, before it lifts. **Cancellable.** |
 | `AppointmentDropTargetChanged` | `SchedulerAppointmentDropTargetChangedEventArgs` | A drag comes to rest on a different boundary. Not a movement event — silent while the finger travels within one boundary, and silent when the appointment is first picked up. |
 | `AppointmentDropped` | `SchedulerAppointmentDroppedEventArgs` | A dragged appointment is released. Apply the move to your data before returning. |
-| `HeaderTapped` | `SchedulerHeaderTappedEventArgs` | The header above a timeline day column is tapped, including the all-day strip anywhere but on a bar. Silent outside `Timeline`. |
+| `HeaderTapped` | `SchedulerHeaderTappedEventArgs` | The header above a timeline day column is tapped, including empty space in the all-day strip. Silent outside `Timeline`. |
 | `TimeGutterTapped` | `SchedulerTimeGutterTappedEventArgs` | The timeline hour gutter is tapped. Silent outside `Timeline`. |
 | `VisibleDatesChanged` | `SchedulerVisibleDatesChangedEventArgs` | The visible period changes, including on first layout and when an agenda extends at either edge. This is the data-loading hook. When a `DisplayDate` change slides to the new period, it is raised once the slide has finished — `DisplayDate` itself changes at once — so a period you have not loaded yet slides in empty and fills when your collection changes. |
 
@@ -456,7 +457,7 @@ Where it appears:
 
 | Surface | Shown as |
 |---|---|
-| `Timeline` | A bar in a strip beneath the day headers, spanning the columns it covers, cut at the page's edges. The strip does not scroll with the hours; it is as tall as the days on screen need, up to three lines, and gone entirely when none of them has anything all-day. During a swipe it grows or shrinks in step with the pages, and the hours keep their place on screen — the strip covers the top of them rather than pushing them down. Past three lines a column shows `+N` in place of its last line. Never on the hour grid. |
+| `Timeline` | A bar in a strip beneath the day headers, spanning the columns it covers, cut at the page's edges. The strip stays above the hours and takes no space when the page has no all-day appointments. While collapsed it shows up to `AllDayMaxLines` lines, using the last line for `+N` wherever bars are hidden. While expanded it grows to its full height without vertical scrolling, reducing the height available to the hours. During a swipe it grows or shrinks in step with the pages. |
 | `Month` | A bar across its days, above that day's timed appointments, carried on into the next row when it crosses a week. Timed chips follow on below the day's lowest bar; a cell that cannot show everything gives its last line to `MonthOverflowFormat` as usual, counting hidden bars with hidden chips. |
 | `Agenda` | A row on **every** day it covers, ahead of that day's timed rows. Month and week headings count it once. |
 
@@ -689,8 +690,9 @@ its old time when the handler returns and jumps forward when the change lands.
 | `Date` | `SchedulerMoment` | Midnight on the day whose header was tapped. |
 
 Raised only while `ViewMode` is `Timeline`. The all-day strip is part of the header: a tap on one of
-its bars is `AppointmentTapped`, and a tap anywhere else in it reports that column's day here. A month's header names weekdays rather than dates, while
-an agenda names days in its leading gutter. Tap a month cell or agenda space instead — `CellTapped`
+its bars is `AppointmentTapped`. A tap on a `+N` count expands the strip, and a tap on empty space
+reports that column's day here. A month's header names weekdays rather than dates, while an agenda
+names days in its leading gutter. Tap a month cell or agenda space instead — `CellTapped`
 reports the whole day.
 
 A natural use is drilling in from a week to a single day:
