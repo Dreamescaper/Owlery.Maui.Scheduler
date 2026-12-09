@@ -188,7 +188,7 @@ In `Agenda`:
 | `TimeGutterWidth` | `double` | `52` | Width of the fixed left column holding the hour labels. |
 | `HeaderHeight` | `double` | `52` | Height of the day-name/day-number strip above the grid. A timeline's all-day strip, when there is one, sits beneath it and adds to the header; this value does not include it. |
 | `AllDayMaxLines` | `int` | `3` | Maximum lines shown in the collapsed all-day strip, including any `+N` count on the last line. Values below 1 are treated as 1. |
-| `IsAllDayExpanded` | `bool` | `false` | Two-way. Expands the all-day strip to the available height below the day headers. Tapping `+N` sets it to true and tapping the chevron at the bottom of the strip toggles it. The value is retained across navigation. |
+| `IsAllDayExpanded` | `bool` | `false` | Two-way. Expands the all-day strip to the available height below the day headers. Tapping `+N` sets it to true. Tapping the chevron or the gutter beside the strip toggles it. The value is retained across navigation. |
 | `TimeFormat` | `string` | `"HH:mm"` | Format string for hour-gutter labels and the drag time indicator. |
 | `TimeZone` | `TimeZoneInfo` | `TimeZoneInfo.Local` | The zone the calendar is displayed in: the axis appointments are placed on, and the clock behind *today* and the current-time line. It does not decide what your data means — see [`ISchedulerAppointment`](#ischedulerappointment). |
 

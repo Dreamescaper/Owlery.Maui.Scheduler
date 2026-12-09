@@ -241,6 +241,37 @@ public class AllDayTests
     }
 
     [Test]
+    public void The_same_point_at_the_top_of_the_all_day_gutter_expands_and_collapses()
+    {
+        var items = Enumerable.Range(1, 8).Select(i => TestAppointment.AllDay(Monday, 1, $"event-{i}"));
+        var harness = new SchedulerHarness(Monday, items, visibleDays: 1);
+        var point = new Point(harness.Scheduler.TimeGutterWidth / 2, OneLineStrip / 2);
+        var collapsedChevronBottom = harness.AllDayChevronBottom;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.AllDayGutter.IsVisible, Is.True);
+            Assert.That(harness.AllDayGutter.Margin.Top, Is.EqualTo(harness.Scheduler.HeaderHeight));
+            Assert.That(harness.AllDayGutter.HeightRequest, Is.EqualTo(SchedulerGeometry.AllDayStripHeight(3)));
+            Assert.That(harness.AllDayGutter.WidthRequest, Is.EqualTo(harness.Scheduler.TimeGutterWidth));
+        });
+
+        harness.TapAllDayGutter(new Point(point.X, harness.AllDayGutter.HeightRequest + 1));
+        Assert.That(harness.Scheduler.IsAllDayExpanded, Is.False);
+
+        harness.TapAllDayGutter(point);
+        Assert.That(harness.Scheduler.IsAllDayExpanded, Is.True);
+        Assert.That(harness.AllDayChevronBottom, Is.GreaterThan(collapsedChevronBottom));
+
+        harness.TapAllDayGutter(point);
+        Assert.That(harness.Scheduler.IsAllDayExpanded, Is.False);
+        Assert.That(harness.AllDayChevronBottom, Is.EqualTo(collapsedChevronBottom));
+
+        harness.SwipeToPage(2);
+        Assert.That(harness.AllDayGutter.IsVisible, Is.False);
+    }
+
+    [Test]
     public void Expanded_height_stops_at_the_calendar_edge_and_the_chevron_remains_available_after_resize()
     {
         var items = Enumerable.Range(1, 50).Select(i => TestAppointment.AllDay(Monday, 1, $"event-{i}"));

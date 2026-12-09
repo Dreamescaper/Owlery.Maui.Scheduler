@@ -477,6 +477,11 @@ public partial class SchedulerView
         if (allDayChevron.IsVisible != foldable)
             allDayChevron.IsVisible = foldable;
 
+        var gutterVisible = foldable && TimeGutterWidth > 0;
+
+        if (allDayGutter.IsVisible != gutterVisible)
+            allDayGutter.IsVisible = gutterVisible;
+
         if (!foldable)
             return;
 

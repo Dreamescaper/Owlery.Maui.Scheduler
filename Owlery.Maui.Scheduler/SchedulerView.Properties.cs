@@ -306,8 +306,9 @@ public partial class SchedulerView
     }
 
     /// <summary>
-    /// Whether the timeline's all-day strip is unfolded past <see cref="AllDayMaxLines"/>. <b>Two-way</b>: the control sets it when the reader taps the
-    /// chevron beside the strip or a <c>+N</c> in it.
+    /// Whether the timeline's all-day strip is unfolded past <see cref="AllDayMaxLines"/>.
+    /// <b>Two-way</b>: the reader can toggle it by tapping the chevron or the gutter beside the strip,
+    /// and expand it by tapping a <c>+N</c> count.
     /// </summary>
     /// <remarks>
     /// Kept across navigation: a day with nothing folded away shows the strip it needs, and the next

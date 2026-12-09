@@ -576,7 +576,8 @@ The height cap and lower chevron were checked on the same simulator with 35 over
 events seeded for the recording. In the collapsed strip the chevron was in line with the `+N` counts.
 An AXe tap on `+33` filled the calendar below the day headers and clipped the remaining bars. The
 chevron's native hit area stayed above the sample's footer. Tapping it restored the hour grid and its
-previous position.
+previous position. Two AXe taps beside the first line of the strip, both at (26, 212), expanded and
+collapsed it while the chevron moved between the third row and the lower edge of the calendar.
 
 **Not yet checked on a device:** a tap on a bar (`adb shell input tap` on Android, per §15 — not
 `maui devflow ui tap`), the strip closing while scrolled to the top of the day, a navigation slide onto a

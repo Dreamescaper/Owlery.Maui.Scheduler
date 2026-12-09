@@ -226,8 +226,10 @@ Its visible height is capped by the arranged calendar content below the day head
 clip hides lines beyond that edge while leaving the collapsed line budget intact. The cap reads the
 whole content height because the time grid may shrink to zero. The chevron translates with the
 bottom edge of the shown strip, in line with `+N` when collapsed. It moves into the day header when
-the strip is too short or the gutter too narrow to hold it. The expansion state belongs to the
-control. Each page sizes its own strip and shows the chevron only if that page would overflow when
+the strip is too short or the gutter too narrow to hold it. A separate touch target spans the
+gutter alongside the strip so a tap can toggle it at a fixed position. Its layout follows the
+strip's reach while its hit test uses the height currently shown. The chevron supplies the
+accessible action. The expansion state belongs to the control. Each page sizes its own strip and shows the chevron only if that page would overflow when
 collapsed.
 
 Folding and unfolding reuse the three-height layout and scroll compensation from paging. The

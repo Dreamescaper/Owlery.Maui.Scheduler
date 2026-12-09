@@ -154,6 +154,14 @@ public partial class SchedulerView
         HeaderTapped.Invoke(this, new SchedulerHeaderTappedEventArgs(Moment(date.ToDateTime(TimeOnly.MinValue))));
     }
 
+    private void OnAllDayGutterTapped(object? sender, TappedEventArgs e)
+    {
+        // The header is laid out to the furthest edge of the transition. Only the part currently
+        // uncovered above the hour grid toggles the all-day strip.
+        if (allDayGutter.IsVisible && e.GetPosition(allDayGutter) is { Y: >= 0 } point && point.Y < allDayStripShown)
+            IsAllDayExpanded = !IsAllDayExpanded;
+    }
+
     /// <summary>Whether the tapped column has a count on the strip's final line.</summary>
     private bool IsOnAllDayOverflow(Point point)
     {

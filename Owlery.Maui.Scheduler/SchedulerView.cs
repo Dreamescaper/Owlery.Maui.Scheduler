@@ -46,6 +46,7 @@ public partial class SchedulerView : ContentView
     private const int DayCountAnimationMs = 220;
     private const string AllDayFoldAnimationName = "SchedulerAllDayFold";
     private const int AllDayFoldAnimationMs = 220;
+    internal const string AllDayGutterAutomationId = "scheduler-all-day-gutter";
     private const double AllDayChevronHeight = SchedulerGeometry.AllDayLineHeight + SchedulerGeometry.AllDayLineGap * 2;
     private const string DayCountAnimationName = "SchedulerDayCount";
     private const double GhostOpacity = 0.5;
@@ -113,6 +114,8 @@ public partial class SchedulerView : ContentView
     private readonly AppointmentViewPool allDayPool;
     private readonly AllDayStripDrawable allDayDrawable;
     private readonly GraphicsView allDayView;
+
+    private readonly BoxView allDayGutter;
 
     /// <summary>Folds and unfolds the strip at its lower edge, above the hour gutter.</summary>
     private readonly GraphicsView allDayChevron;
@@ -479,6 +482,20 @@ public partial class SchedulerView : ContentView
         // A tap on a bar is resolved by OnHeaderTapped, by arithmetic, like the rest of the strip.
         allDayPool = new AppointmentViewPool(headerSurface) { ViewCreated = view => view.InputTransparent = true };
 
+        allDayGutter = new BoxView
+        {
+            AutomationId = AllDayGutterAutomationId,
+            Color = Colors.Transparent,
+            IsVisible = false,
+            VerticalOptions = LayoutOptions.Start,
+            HeightRequest = 0
+        };
+        // The chevron remains the accessible action for the larger touch area.
+        AutomationProperties.SetIsInAccessibleTree(allDayGutter, false);
+        var allDayGutterTap = new TapGestureRecognizer();
+        allDayGutterTap.Tapped += OnAllDayGutterTapped;
+        allDayGutter.GestureRecognizers.Add(allDayGutterTap);
+
         allDayChevronDrawable = new AllDayChevronDrawable();
         allDayChevron = new GraphicsView
         {
@@ -509,6 +526,7 @@ public partial class SchedulerView : ContentView
         };
         headerGrid.Add(headerCorner, 0);
         headerGrid.Add(headerClip, 1);
+        headerGrid.Add(allDayGutter, 0);
         headerGrid.Add(allDayChevron);
         Grid.SetColumnSpan(allDayChevron, 2);
 
@@ -1281,6 +1299,8 @@ public partial class SchedulerView : ContentView
         geometry.AllDayTop = HeaderHeight;
         geometry.AllDayMaxLines = AllDayMaxLines;
         geometry.AllDayExpanded = IsAllDayExpanded;
+        allDayGutter.WidthRequest = TimeGutterWidth;
+        allDayGutter.Margin = new Thickness(0, HeaderHeight, 0, 0);
         allDayChevron.WidthRequest = Math.Max(TimeGutterWidth, AllDayChevronHeight);
         ApplyHeaderStripHeight();
         ApplyStripOverlay();
@@ -1305,6 +1325,9 @@ public partial class SchedulerView : ContentView
 
         if (Math.Abs(headerSurface.HeightRequest - height) >= 0.5)
             headerSurface.HeightRequest = height;
+
+        if (Math.Abs(allDayGutter.HeightRequest - reach) >= 0.5)
+            allDayGutter.HeightRequest = reach;
 
         var bounds = new Rect(0, HeaderHeight, ActiveGeometry.SurfaceWidth, reach);
 
@@ -1701,7 +1724,7 @@ public partial class SchedulerView : ContentView
         headerCorner.WidthRequest = 0;
         headerCorner.Text = string.Empty;
         headerGrid.IsVisible = false;
-        allDayChevron.IsVisible = false;
+        UpdateAllDayChevron();
         ApplyHeaderRowHeight();
         ApplyStripOverlay();
 
@@ -1722,7 +1745,7 @@ public partial class SchedulerView : ContentView
         gutter.Hide();
         headerCorner.WidthRequest = 0;
         headerCorner.Text = string.Empty;
-        allDayChevron.IsVisible = false;
+        UpdateAllDayChevron();
 
         ApplyHeaderStripHeight();
         ApplyStripOverlay();
