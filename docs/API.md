@@ -188,7 +188,7 @@ In `Agenda`:
 | `TimeGutterWidth` | `double` | `52` | Width of the fixed left column holding the hour labels. |
 | `HeaderHeight` | `double` | `52` | Height of the day-name/day-number strip above the grid. A timeline's all-day strip, when there is one, sits beneath it and adds to the header; this value does not include it. |
 | `AllDayMaxLines` | `int` | `3` | Maximum lines shown in the collapsed all-day strip, including any `+N` count on the last line. Values below 1 are treated as 1. |
-| `IsAllDayExpanded` | `bool` | `false` | Two-way. Shows the full all-day strip when true. Tapping `+N` sets it to true and tapping the chevron toggles it. The value is retained across navigation. |
+| `IsAllDayExpanded` | `bool` | `false` | Two-way. Expands the all-day strip to the available height below the day headers. Tapping `+N` sets it to true and tapping the chevron at the bottom of the strip toggles it. The value is retained across navigation. |
 | `TimeFormat` | `string` | `"HH:mm"` | Format string for hour-gutter labels and the drag time indicator. |
 | `TimeZone` | `TimeZoneInfo` | `TimeZoneInfo.Local` | The zone the calendar is displayed in: the axis appointments are placed on, and the clock behind *today* and the current-time line. It does not decide what your data means — see [`ISchedulerAppointment`](#ischedulerappointment). |
 
@@ -457,7 +457,7 @@ Where it appears:
 
 | Surface | Shown as |
 |---|---|
-| `Timeline` | A bar in a strip beneath the day headers, spanning the columns it covers, cut at the page's edges. The strip stays above the hours and takes no space when the page has no all-day appointments. While collapsed it shows up to `AllDayMaxLines` lines, using the last line for `+N` wherever bars are hidden. While expanded it grows to its full height without vertical scrolling, reducing the height available to the hours. During a swipe it grows or shrinks in step with the pages. |
+| `Timeline` | A bar in a strip beneath the day headers, spanning the columns it covers, cut at the page's edges. The strip stays above the hours and takes no space when the page has no all-day appointments. While collapsed it shows up to `AllDayMaxLines` lines, using the last line for `+N` wherever bars are hidden. While expanded it can take the entire area below the day headers. Rows that extend past the calendar's lower edge are clipped. The expanded strip has no `+N` count or vertical scrolling. During a swipe it grows or shrinks in step with the pages. |
 | `Month` | A bar across its days, above that day's timed appointments, carried on into the next row when it crosses a week. Timed chips follow on below the day's lowest bar; a cell that cannot show everything gives its last line to `MonthOverflowFormat` as usual, counting hidden bars with hidden chips. |
 | `Agenda` | A row on **every** day it covers, ahead of that day's timed rows. Month and week headings count it once. |
 

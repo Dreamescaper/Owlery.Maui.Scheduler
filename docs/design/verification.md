@@ -572,6 +572,12 @@ native scroll view still clamped against its previous viewport. While it catches
 temporarily translates the hour grid by the amount still owed and retries the offset after layout.
 Both transitions were recorded.
 
+The height cap and lower chevron were checked on the same simulator with 35 overlapping all-day
+events seeded for the recording. In the collapsed strip the chevron was in line with the `+N` counts.
+An AXe tap on `+33` filled the calendar below the day headers and clipped the remaining bars. The
+chevron's native hit area stayed above the sample's footer. Tapping it restored the hour grid and its
+previous position.
+
 **Not yet checked on a device:** a tap on a bar (`adb shell input tap` on Android, per §15 — not
 `maui devflow ui tap`), the strip closing while scrolled to the top of the day, a navigation slide onto a
 week with more all-day lines, the month's bars and the agenda's repeated rows, and anything on Android.

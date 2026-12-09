@@ -436,12 +436,16 @@ public partial class SchedulerView
             return;
 
         var timeline = ViewMode is SchedulerViewMode.Timeline;
-        var (laidOut, reach, shown) = timeline ? StripAt(pagerScroll.ScrollX) : (0, 0, 0);
+        var limit = timeline && geometry.AllDayExpanded
+            ? Math.Max(0, ContentHeight - HeaderHeight)
+            : double.PositiveInfinity;
+        var (laidOut, reach, shown) = timeline ? StripAt(pagerScroll.ScrollX, limit) : (0, 0, 0);
 
         // Unfolding or folding: the same three heights a swipe uses, between where the strip was
         // and where it is going, so a frame of it lays nothing out either.
         if (timeline && allDayFoldFrom is { } from)
         {
+            from = Math.Min(from, limit);
             laidOut = Math.Min(from, shown);
             reach = Math.Max(from, shown);
             shown = from + (shown - from) * allDayFoldProgress;
@@ -473,6 +477,20 @@ public partial class SchedulerView
         if (allDayChevron.IsVisible != foldable)
             allDayChevron.IsVisible = foldable;
 
+        if (!foldable)
+            return;
+
+        // Follow the strip's visible edge. Use the day header if the gutter is too narrow or there
+        // is too little strip to hold the button.
+        var edge = Math.Min(ContentHeight, HeaderHeight + allDayStripShown);
+        var bottom = TimeGutterWidth >= AllDayChevronHeight && edge - HeaderHeight >= AllDayChevronHeight
+            ? edge
+            : Math.Min(ContentHeight, HeaderHeight);
+        var top = Math.Max(0, bottom - AllDayChevronHeight);
+
+        if (Math.Abs(allDayChevron.TranslationY - top) >= 0.01)
+            allDayChevron.TranslationY = top;
+
         if (allDayChevronDrawable.PointsUp != geometry.AllDayExpanded)
         {
             allDayChevronDrawable.PointsUp = geometry.AllDayExpanded;
@@ -490,9 +508,9 @@ public partial class SchedulerView
     /// are laid out against, and the height shown, which is the centre page's at rest, the
     /// neighbour's once fully swiped onto it, and in proportion between.
     /// </summary>
-    private (double LaidOut, double Reach, double Shown) StripAt(double scrollX)
+    private (double LaidOut, double Reach, double Shown) StripAt(double scrollX, double limit)
     {
-        var centre = SchedulerGeometry.AllDayStripHeight(slots[1].AllDayLines);
+        var centre = Math.Min(limit, SchedulerGeometry.AllDayStripHeight(slots[1].AllDayLines));
         var width = geometry.ViewportWidth;
 
         if (width <= 0)
@@ -503,7 +521,7 @@ public partial class SchedulerView
         if (progress == 0)
             return (centre, centre, centre);
 
-        var toward = SchedulerGeometry.AllDayStripHeight(slots[progress > 0 ? 2 : 0].AllDayLines);
+        var toward = Math.Min(limit, SchedulerGeometry.AllDayStripHeight(slots[progress > 0 ? 2 : 0].AllDayLines));
 
         return (Math.Min(centre, toward), Math.Max(centre, toward), centre + (toward - centre) * Math.Abs(progress));
     }

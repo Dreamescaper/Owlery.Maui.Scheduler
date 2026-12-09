@@ -83,10 +83,13 @@ hours move down by the difference. A drag in progress keeps tracking the time un
 that limit. A day with more than fits gives its last line to a count of what is hidden. A bar that
 does not fit on all its days is counted on each of them so that it never appears to end early.
 
-**APT-23a** Tapping the count or the chevron expands the strip to its full height, reducing the space
-for the hours. The strip has no vertical scrolling. The chevron collapses it again. The chevron is
-shown on pages that can overflow when collapsed. The expanded state remains selected through
-navigation, including pages with a short or empty strip. The host can also read or set that state.
+**APT-23a** Tapping the count or the chevron expands the strip. It can take the entire area below
+the day headers. Any part beyond the bottom of the calendar is clipped, without vertical scrolling
+or a hidden-appointment count. The chevron is shown on pages that can overflow when collapsed. It
+sits beside the last line when collapsed and at the bottom of the visible strip when expanded. If
+there is too little room there, it sits in the day header so the strip can still be collapsed. The
+expanded state remains selected through navigation, including pages with a short or empty strip.
+The host can also read or set that state.
 
 **APT-24** All-day appointments are drawn from the same template as timed ones, which can tell them
 apart.

@@ -130,7 +130,7 @@ public partial class SchedulerView
         if (ViewMode is not SchedulerViewMode.Timeline)
             return;
 
-        if (e.GetPosition(headerSurface) is not { } point)
+        if (e.GetPosition(headerSurface) is not { } point || point.Y >= HeaderHeight + allDayStripShown)
             return;
 
         if (HitTestAllDay(point) is { } tapped)

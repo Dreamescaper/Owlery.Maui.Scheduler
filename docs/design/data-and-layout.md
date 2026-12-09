@@ -221,11 +221,14 @@ is corrected by that residue, since touch points arrive in the timeline's coordi
 
 The collapsed strip uses the host's `AllDayMaxLines` (three by default). Overflow is drawn as
 `+N` to fit even a narrow day column. Tapping a count or the gutter chevron sets the two-way
-`IsAllDayExpanded` property. The expanded strip stays in the same header layout and uses the full
-number of lines, so there is one tap coordinate space and no nested scroll view. Its height comes
-out of the time grid. The chevron stays by the top of the strip so it can collapse even a strip that
-takes up the available height. The expansion state belongs to the control. Each page sizes its own
-strip and shows the chevron only if that page would overflow when collapsed.
+`IsAllDayExpanded` property. The expanded strip uses the same layout and packs every line.
+Its visible height is capped by the arranged calendar content below the day headers. The header's
+clip hides lines beyond that edge while leaving the collapsed line budget intact. The cap reads the
+whole content height because the time grid may shrink to zero. The chevron translates with the
+bottom edge of the shown strip, in line with `+N` when collapsed. It moves into the day header when
+the strip is too short or the gutter too narrow to hold it. The expansion state belongs to the
+control. Each page sizes its own strip and shows the chevron only if that page would overflow when
+collapsed.
 
 Folding and unfolding reuse the three-height layout and scroll compensation from paging. The
 transition lays out the all-day bars once and moves the edge of the body. When a swipe starts, the

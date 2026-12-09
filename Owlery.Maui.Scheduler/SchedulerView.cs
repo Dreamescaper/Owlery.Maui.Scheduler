@@ -114,7 +114,7 @@ public partial class SchedulerView : ContentView
     private readonly AllDayStripDrawable allDayDrawable;
     private readonly GraphicsView allDayView;
 
-    /// <summary>Folds and unfolds the strip, in the corner beside it above the hour gutter.</summary>
+    /// <summary>Folds and unfolds the strip at its lower edge, above the hour gutter.</summary>
     private readonly GraphicsView allDayChevron;
     private readonly AllDayChevronDrawable allDayChevronDrawable;
 
@@ -549,6 +549,7 @@ public partial class SchedulerView : ContentView
         root.Add(busyIndicator, 0, 1);
         root.Add(dragOverlay, 0, 0);
         Grid.SetRowSpan(dragOverlay, 2);
+        root.SizeChanged += OnContentSizeChanged;
 
         Content = root;
 
@@ -872,15 +873,20 @@ public partial class SchedulerView : ContentView
         ? verticalScroll.Width
         : Math.Max(0, allocatedWidth - Padding.HorizontalThickness);
 
+    /// <summary>Height available to the day headers, all-day strip and hours together.</summary>
+    private double ContentHeight => root.Height >= 0
+        ? root.Height
+        : Math.Max(0, allocatedHeight - Padding.VerticalThickness);
+
     /// <summary>
     /// How much of a page is on screen. The body is exactly that — the content less the header row —
     /// so it is read rather than derived from the control's height, which the same two things
     /// overstate. See <see cref="ContentWidth"/>.
     /// </summary>
     /// <remarks>The fallback subtracts the nominal header height; the body reflects the measured one.</remarks>
-    private double BodyHeight => verticalScroll.Height > 0
+    private double BodyHeight => verticalScroll.Height >= 0
         ? verticalScroll.Height
-        : Math.Max(0, allocatedHeight - Padding.VerticalThickness - ActiveHeaderHeight);
+        : Math.Max(0, ContentHeight - ActiveHeaderHeight);
 
     protected override void OnSizeAllocated(double width, double height)
     {
@@ -892,7 +898,16 @@ public partial class SchedulerView : ContentView
         allocatedWidth = width;
         allocatedHeight = height;
 
+        if (root.Height < 0)
+            OnContentSizeChanged(root, EventArgs.Empty);
+
         UpdateViewport();
+    }
+
+    private void OnContentSizeChanged(object? sender, EventArgs e)
+    {
+        if (initialised && ViewMode is SchedulerViewMode.Timeline)
+            UpdateAllDayStrip();
     }
 
     private void OnBodySizeChanged(object? sender, EventArgs e) => UpdateViewport();
@@ -1266,10 +1281,7 @@ public partial class SchedulerView : ContentView
         geometry.AllDayTop = HeaderHeight;
         geometry.AllDayMaxLines = AllDayMaxLines;
         geometry.AllDayExpanded = IsAllDayExpanded;
-        // When the host hides the hour gutter, keep the chevron at the foot of the day header.
         allDayChevron.WidthRequest = Math.Max(TimeGutterWidth, AllDayChevronHeight);
-        var chevronTop = TimeGutterWidth >= AllDayChevronHeight ? HeaderHeight : Math.Max(0, HeaderHeight - AllDayChevronHeight);
-        allDayChevron.Margin = new Thickness(0, chevronTop, 0, 0);
         ApplyHeaderStripHeight();
         ApplyStripOverlay();
         allDayView.Invalidate();

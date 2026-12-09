@@ -210,6 +210,7 @@ public class AllDayTests
             Assert.That(harness.AllDayChevron.WidthRequest, Is.Positive);
             Assert.That(harness.AllDayChevronPointsUp, Is.False);
             Assert.That(harness.HeaderStripHeight, Is.EqualTo(collapsed));
+            Assert.That(harness.AllDayChevronBottom, Is.EqualTo(gutterWidth > 0 ? collapsed : scheduler.HeaderHeight));
             Assert.That(harness.AllDayBars, Has.Count.EqualTo(2));
         });
 
@@ -236,6 +237,57 @@ public class AllDayTests
             Assert.That(scheduler.IsAllDayExpanded, Is.False);
             Assert.That(harness.AllDayChevronPointsUp, Is.False);
             Assert.That(harness.HeaderStripHeight, Is.EqualTo(collapsed));
+        });
+    }
+
+    [Test]
+    public void Expanded_height_stops_at_the_calendar_edge_and_the_chevron_remains_available_after_resize()
+    {
+        var items = Enumerable.Range(1, 50).Select(i => TestAppointment.AllDay(Monday, 1, $"event-{i}"));
+        var harness = new SchedulerHarness(Monday, items, visibleDays: 1,
+            configure: scheduler => scheduler.AllDayMaxLines = 5);
+        var scheduler = harness.Scheduler;
+        var collapsed = scheduler.HeaderHeight + SchedulerGeometry.AllDayStripHeight(5);
+        var shortHeight = collapsed + 35;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.HeaderStripHeight, Is.EqualTo(collapsed));
+            Assert.That(harness.AllDayChevronBottom, Is.EqualTo(collapsed));
+            Assert.That(harness.AllDayBars, Has.Count.EqualTo(4));
+        });
+
+        harness.TapAllDay(CentreSlot, 0, 4);
+        harness.Relayout();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(scheduler.IsAllDayExpanded, Is.True);
+            Assert.That(harness.HeaderStripHeight, Is.EqualTo(SchedulerHarness.ViewHeight));
+            Assert.That(harness.BodyDrawnTop, Is.EqualTo(SchedulerHarness.ViewHeight));
+            Assert.That(harness.AllDayChevronBottom, Is.EqualTo(SchedulerHarness.ViewHeight));
+        });
+
+        harness.Relayout(shortHeight);
+        harness.TapAllDay(CentreSlot, 0, 49);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.HeaderStripHeight, Is.EqualTo(shortHeight));
+            Assert.That(harness.AllDayChevronBottom, Is.EqualTo(shortHeight));
+            Assert.That(harness.AppointmentTaps, Is.Empty);
+            Assert.That(harness.HeaderTaps, Is.Empty);
+        });
+
+        harness.TapAllDayChevron();
+        harness.Relayout(shortHeight);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(scheduler.IsAllDayExpanded, Is.False);
+            Assert.That(harness.BodyDrawnTop, Is.EqualTo(collapsed));
+            Assert.That(harness.AllDayChevronBottom, Is.EqualTo(collapsed));
+            Assert.That(harness.AllDayBars, Has.Count.EqualTo(4));
         });
     }
 

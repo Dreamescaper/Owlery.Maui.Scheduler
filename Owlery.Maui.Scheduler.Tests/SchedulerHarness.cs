@@ -608,6 +608,9 @@ internal sealed class SchedulerHarness
     /// <summary>Whether the chevron points up, which is the way a tap folds.</summary>
     public bool AllDayChevronPointsUp => ((AllDayChevronDrawable)AllDayChevron.Drawable).PointsUp;
 
+    /// <summary>Where the chevron's touch target ends below the top of the control.</summary>
+    public double AllDayChevronBottom => AllDayChevron.TranslationY + AllDayChevron.HeightRequest;
+
     /// <summary>Taps the chevron beside the strip.</summary>
     public void TapAllDayChevron() => SendTap(AllDayChevron, new Point(10, 10));
 
@@ -618,14 +621,14 @@ internal sealed class SchedulerHarness
     /// Lays the control out again at the same size, as the platform does on the pass after a
     /// height request changes — which is when a resized header reaches the body below it.
     /// </summary>
-    public void Relayout()
+    public void Relayout(double height = ViewHeight)
     {
-        ((IView)Scheduler).Measure(ViewWidth, ViewHeight);
-        ((IView)Scheduler).Arrange(new Rect(0, 0, ViewWidth, ViewHeight));
+        ((IView)Scheduler).Measure(ViewWidth, height);
+        ((IView)Scheduler).Arrange(new Rect(0, 0, ViewWidth, height));
 
         // Without handlers the arrange stops at the control, so the body below the header is placed
         // here the way the platform places it.
-        ((IView)timelineScroll).Arrange(new Rect(0, BodyTop, ViewWidth, ViewHeight - BodyTop));
+        ((IView)timelineScroll).Arrange(new Rect(0, BodyTop, ViewWidth, Math.Max(0, height - BodyTop)));
     }
 
     /// <summary>How far the body's content is moved back up against the body's own translation.</summary>

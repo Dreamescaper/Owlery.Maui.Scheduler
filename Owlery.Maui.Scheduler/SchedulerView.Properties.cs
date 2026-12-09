@@ -306,14 +306,13 @@ public partial class SchedulerView
     }
 
     /// <summary>
-    /// Whether the timeline's all-day strip is unfolded to show every line rather than
-    /// <see cref="AllDayMaxLines"/>. <b>Two-way</b>: the control sets it when the reader taps the
+    /// Whether the timeline's all-day strip is unfolded past <see cref="AllDayMaxLines"/>. <b>Two-way</b>: the control sets it when the reader taps the
     /// chevron beside the strip or a <c>+N</c> in it.
     /// </summary>
     /// <remarks>
     /// Kept across navigation: a day with nothing folded away shows the strip it needs, and the next
-    /// busy day opens unfolded. The expanded strip grows to its full height above the hour grid and
-    /// reduces the space available for the hours. The strip itself has no vertical scrolling.
+    /// busy day opens unfolded. The expanded strip can take all the space below the day headers.
+    /// Any lines beyond the available height are clipped. The strip itself has no vertical scrolling.
     /// </remarks>
     public bool IsAllDayExpanded
     {
