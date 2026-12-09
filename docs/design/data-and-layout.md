@@ -225,14 +225,15 @@ The collapsed strip uses the host's `AllDayMaxLines` (three by default). Overflo
 Its visible height is capped by the arranged calendar content below the day headers. The header's
 clip hides lines beyond that edge while leaving the collapsed line budget intact. The cap reads the
 whole content height because the time grid may shrink to zero. The chevron translates with the
-bottom edge of the shown strip, in line with `+N` when collapsed. Its position stops at the top of
-the strip, and its opacity follows the uncovered fraction of the last line. The chevron's own hit
-target is transparent while it fades. The day header is a fallback for a short viewport or narrow
-gutter. A separate touch target spans the
-gutter alongside the strip so a tap can toggle it at a fixed position. Its layout follows the
-strip's reach while its hit test uses the height currently shown. The chevron supplies the
-accessible action. The expansion state belongs to the control. Each page sizes its own strip and shows the chevron only if that page would overflow when
-collapsed.
+bottom edge of the shown strip, in line with `+N` when collapsed. Both directions of a swipe use
+the same progress for the strip heights and the chevron fade. A page contributes its strip height
+to the fade if it can overflow when collapsed, and zero otherwise. The chevron fades over one
+line of that contribution and stops at the top of the strip. Its hit target is transparent while
+it fades or until its page becomes current. The day header is a fallback for a short viewport or
+narrow gutter. A separate touch target spans the gutter alongside the current strip so a tap can
+toggle it at a fixed position. Its layout follows the strip's reach while its hit test uses the
+height currently shown. The chevron supplies the accessible action. The expansion state belongs
+to the control.
 
 Folding and unfolding reuse the three-height layout and scroll compensation from paging. The
 transition lays out the all-day bars once and moves the edge of the body. During the transition the

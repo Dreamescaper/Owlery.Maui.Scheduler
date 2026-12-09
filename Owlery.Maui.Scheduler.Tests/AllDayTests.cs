@@ -140,6 +140,51 @@ public class AllDayTests
         });
     }
 
+    [TestCase(-1)]
+    [TestCase(1)]
+    public void The_chevron_fades_in_while_swiping_onto_a_page_with_overflow(int direction)
+    {
+        var items = Enumerable.Range(1, 4)
+            .Select(i => TestAppointment.AllDay(Monday.AddDays(direction), 1, $"event-{i}"));
+        var harness = new SchedulerHarness(Monday, items, visibleDays: 1);
+        var header = harness.Scheduler.HeaderHeight;
+        var chevron = harness.AllDayChevron;
+        var stripHeight = SchedulerGeometry.AllDayStripHeight(3);
+        var halfVisible = chevron.HeightRequest / (2 * stripHeight);
+
+        Assert.That(chevron.IsVisible, Is.False);
+
+        harness.ScrollPagerTo(harness.PageStride * (1 + direction * halfVisible));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(chevron.IsVisible, Is.True);
+            Assert.That(chevron.TranslationY, Is.EqualTo(header).Within(0.01));
+            Assert.That(chevron.Opacity, Is.EqualTo(0.5).Within(0.01));
+            Assert.That(chevron.InputTransparent, Is.True);
+            Assert.That(harness.AllDayGutter.IsVisible, Is.False);
+        });
+
+        harness.ScrollPagerTo(harness.PageStride * (1 + direction * 0.75));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(chevron.Opacity, Is.EqualTo(1));
+            Assert.That(harness.AllDayChevronBottom, Is.EqualTo(header + stripHeight * 0.75).Within(0.01));
+            Assert.That(chevron.InputTransparent, Is.True);
+        });
+
+        harness.ScrollPagerTo(harness.PageStride * (1 + direction));
+        harness.SettlePager();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(chevron.Opacity, Is.EqualTo(1));
+            Assert.That(chevron.InputTransparent, Is.False);
+            Assert.That(harness.AllDayGutter.IsVisible, Is.True);
+        });
+    }
+
     [Test]
     public void A_frame_of_a_swipe_moves_the_strip_without_repainting_it()
     {

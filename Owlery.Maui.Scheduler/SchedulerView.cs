@@ -1724,7 +1724,7 @@ public partial class SchedulerView : ContentView
         headerCorner.WidthRequest = 0;
         headerCorner.Text = string.Empty;
         headerGrid.IsVisible = false;
-        UpdateAllDayChevron();
+        UpdateAllDayChevron(0, false);
         ApplyHeaderRowHeight();
         ApplyStripOverlay();
 
@@ -1745,7 +1745,7 @@ public partial class SchedulerView : ContentView
         gutter.Hide();
         headerCorner.WidthRequest = 0;
         headerCorner.Text = string.Empty;
-        UpdateAllDayChevron();
+        UpdateAllDayChevron(0, false);
 
         ApplyHeaderStripHeight();
         ApplyStripOverlay();

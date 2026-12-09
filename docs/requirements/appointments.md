@@ -87,11 +87,11 @@ does not fit on all its days is counted on each of them so that it never appears
 headers. Any part beyond the bottom of the calendar is clipped, without vertical scrolling or a
 hidden-appointment count. On pages that can overflow when collapsed, tapping the chevron or anywhere
 in the gutter beside the visible strip toggles it. The chevron sits beside the last line when
-collapsed and at the bottom of the visible strip when expanded. As a swipe shrinks the strip, the
-chevron stops at the edge of the day header and fades with the remaining strip. In a short viewport
-or narrow gutter, the chevron sits in the day header so the strip can still be collapsed. The expanded state remains selected
-through navigation, including pages with a short or empty strip. The host can also read or set
-that state.
+collapsed and at the bottom of the visible strip when expanded. During swipes between pages with
+and without overflow, it fades in or out below the day header. In a short viewport or narrow gutter,
+the chevron sits in the day header so the strip can still be collapsed. The expanded state remains
+selected through navigation, including pages with a short or empty strip. The host can also read or
+set that state.
 
 **APT-24** All-day appointments are drawn from the same template as timed ones, which can tell them
 apart.

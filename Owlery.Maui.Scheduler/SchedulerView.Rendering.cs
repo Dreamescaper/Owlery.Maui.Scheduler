@@ -439,7 +439,9 @@ public partial class SchedulerView
         var limit = timeline && geometry.AllDayExpanded
             ? Math.Max(0, ContentHeight - HeaderHeight)
             : double.PositiveInfinity;
-        var (laidOut, reach, shown) = timeline ? StripAt(pagerScroll.ScrollX, limit) : (0, 0, 0);
+        var (laidOut, reach, shown, chevronExtent, canToggle) = timeline
+            ? StripAt(pagerScroll.ScrollX, limit)
+            : (0, 0, 0, 0, false);
 
         // Unfolding or folding: the same three heights a swipe uses, between where the strip was
         // and where it is going, so a frame of it lays nothing out either.
@@ -460,41 +462,35 @@ public partial class SchedulerView
         allDayStripShown = shown;
         ApplyHeaderStripHeight();
         ApplyStripOverlay();
-        UpdateAllDayChevron();
+        UpdateAllDayChevron(chevronExtent, canToggle);
     }
 
-    /// <summary>
-    /// Shows the chevron while the page on screen has more than <see cref="AllDayMaxLines"/> lines to
-    /// show — folded away, or unfolded and able to fold — pointing the way a tap would take it.
-    /// </summary>
-    private void UpdateAllDayChevron()
+    /// <summary>Moves and fades the chevron with the visible strips of the paging transition.</summary>
+    private void UpdateAllDayChevron(double chevronExtent, bool canToggle)
     {
-        var centre = slots[1];
-        var foldable = ViewMode is SchedulerViewMode.Timeline && (geometry.AllDayExpanded
-            ? centre.AllDayLines > geometry.AllDayMaxLines
-            : centre.AllDayOverflow.Any(hidden => hidden > 0));
+        var visible = canToggle || chevronExtent > 0;
 
-        if (allDayChevron.IsVisible != foldable)
-            allDayChevron.IsVisible = foldable;
+        if (allDayChevron.IsVisible != visible)
+            allDayChevron.IsVisible = visible;
 
-        var gutterVisible = foldable && TimeGutterWidth > 0;
+        var gutterVisible = canToggle && TimeGutterWidth > 0;
 
         if (allDayGutter.IsVisible != gutterVisible)
             allDayGutter.IsVisible = gutterVisible;
 
-        if (!foldable)
+        if (!visible)
             return;
 
-        // Reserve the header fallback for a small viewport or gutter. A strip that is disappearing
-        // can lack room for the chevron temporarily, so fade it in place below the day header.
+        // Reserve the header fallback for a small viewport or gutter. When paging, the chevron
+        // fades below the day header as the portion of a page that can overflow grows or shrinks.
         var available = Math.Max(0, ContentHeight - HeaderHeight);
         var shown = Math.Min(available, allDayStripShown);
         var useHeader = TimeGutterWidth < AllDayChevronHeight || available < AllDayChevronHeight;
         var top = useHeader
             ? Math.Max(0, Math.Min(ContentHeight, HeaderHeight) - AllDayChevronHeight)
             : HeaderHeight + Math.Max(0, shown - AllDayChevronHeight);
-        var opacity = useHeader ? 1 : Math.Clamp(shown / AllDayChevronHeight, 0, 1);
-        var fading = opacity < 1;
+        var opacity = Math.Clamp((useHeader ? chevronExtent : Math.Min(chevronExtent, shown)) / AllDayChevronHeight, 0, 1);
+        var ignoreTap = !canToggle || opacity < 1;
 
         if (Math.Abs(allDayChevron.TranslationY - top) >= 0.01)
             allDayChevron.TranslationY = top;
@@ -502,8 +498,8 @@ public partial class SchedulerView
         if (allDayChevron.Opacity != opacity)
             allDayChevron.Opacity = opacity;
 
-        if (allDayChevron.InputTransparent != fading)
-            allDayChevron.InputTransparent = fading;
+        if (allDayChevron.InputTransparent != ignoreTap)
+            allDayChevron.InputTransparent = ignoreTap;
 
         if (allDayChevronDrawable.PointsUp != geometry.AllDayExpanded)
         {
@@ -518,27 +514,42 @@ public partial class SchedulerView
     }
 
     /// <summary>
-    /// The strip with the pager at <paramref name="scrollX"/>: the heights the body and the header
-    /// are laid out against, and the height shown, which is the centre page's at rest, the
-    /// neighbour's once fully swiped onto it, and in proportion between.
+    /// The body and header heights, the shown height and the chevron's change over the same swipe.
+    /// A page contributes to the chevron only if its collapsed strip would overflow.
     /// </summary>
-    private (double LaidOut, double Reach, double Shown) StripAt(double scrollX, double limit)
+    private (double LaidOut, double Reach, double Shown, double ChevronExtent, bool CanToggle)
+        StripAt(double scrollX, double limit)
     {
-        var centre = Math.Min(limit, SchedulerGeometry.AllDayStripHeight(slots[1].AllDayLines));
+        var centre = slots[CentreSlot];
+        var from = Math.Min(limit, SchedulerGeometry.AllDayStripHeight(centre.AllDayLines));
+        var canToggle = CanToggleAllDayStrip(centre);
+        var fromChevron = ChevronExtent(from, canToggle);
         var width = geometry.ViewportWidth;
-
-        if (width <= 0)
-            return (centre, centre, centre);
-
-        var progress = Math.Clamp((scrollX - width) / width, -1, 1);
+        var progress = width > 0 ? Math.Clamp((scrollX - width) / width, -1, 1) : 0;
 
         if (progress == 0)
-            return (centre, centre, centre);
+            return (from, from, from, fromChevron, canToggle);
 
-        var toward = Math.Min(limit, SchedulerGeometry.AllDayStripHeight(slots[progress > 0 ? 2 : 0].AllDayLines));
+        var neighbour = slots[CentreSlot + Math.Sign(progress)];
+        var toward = Math.Min(limit, SchedulerGeometry.AllDayStripHeight(neighbour.AllDayLines));
+        var towardChevron = ChevronExtent(toward, CanToggleAllDayStrip(neighbour));
+        var amount = Math.Abs(progress);
 
-        return (Math.Min(centre, toward), Math.Max(centre, toward), centre + (toward - centre) * Math.Abs(progress));
+        return (
+            Math.Min(from, toward),
+            Math.Max(from, toward),
+            from + (toward - from) * amount,
+            fromChevron + (towardChevron - fromChevron) * amount,
+            canToggle);
     }
+
+    private bool CanToggleAllDayStrip(PageSlot slot) => geometry.AllDayExpanded
+        ? slot.AllDayLines > geometry.AllDayMaxLines
+        : slot.AllDayOverflow.Any(hidden => hidden > 0);
+
+    // A compact viewport still shows the full chevron in the day header at rest.
+    private static double ChevronExtent(double height, bool canToggle) =>
+        canToggle ? Math.Max(height, AllDayChevronHeight) : 0;
 
     /// <summary>Gives each gap a surplus view already standing at the gap's bounds.</summary>
     /// <remarks>
