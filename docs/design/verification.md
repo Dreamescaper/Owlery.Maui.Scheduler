@@ -578,6 +578,8 @@ An AXe tap on `+33` filled the calendar below the day headers and clipped the re
 chevron's native hit area stayed above the sample's footer. Tapping it restored the hour grid and its
 previous position. Two AXe taps beside the first line of the strip, both at (26, 212), expanded and
 collapsed it while the chevron moved between the third row and the lower edge of the calendar.
+On a slow swipe to the next week, which had no all-day events, the chevron rose, stopped below the
+time-zone label and faded out. The chevron was visible again on returning to the busy week.
 
 **Not yet checked on a device:** a tap on a bar (`adb shell input tap` on Android, per §15 — not
 `maui devflow ui tap`), the strip closing while scrolled to the top of the day, a navigation slide onto a

@@ -485,16 +485,25 @@ public partial class SchedulerView
         if (!foldable)
             return;
 
-        // Follow the strip's visible edge. Use the day header if the gutter is too narrow or there
-        // is too little strip to hold the button.
-        var edge = Math.Min(ContentHeight, HeaderHeight + allDayStripShown);
-        var bottom = TimeGutterWidth >= AllDayChevronHeight && edge - HeaderHeight >= AllDayChevronHeight
-            ? edge
-            : Math.Min(ContentHeight, HeaderHeight);
-        var top = Math.Max(0, bottom - AllDayChevronHeight);
+        // Reserve the header fallback for a small viewport or gutter. A strip that is disappearing
+        // can lack room for the chevron temporarily, so fade it in place below the day header.
+        var available = Math.Max(0, ContentHeight - HeaderHeight);
+        var shown = Math.Min(available, allDayStripShown);
+        var useHeader = TimeGutterWidth < AllDayChevronHeight || available < AllDayChevronHeight;
+        var top = useHeader
+            ? Math.Max(0, Math.Min(ContentHeight, HeaderHeight) - AllDayChevronHeight)
+            : HeaderHeight + Math.Max(0, shown - AllDayChevronHeight);
+        var opacity = useHeader ? 1 : Math.Clamp(shown / AllDayChevronHeight, 0, 1);
+        var fading = opacity < 1;
 
         if (Math.Abs(allDayChevron.TranslationY - top) >= 0.01)
             allDayChevron.TranslationY = top;
+
+        if (allDayChevron.Opacity != opacity)
+            allDayChevron.Opacity = opacity;
+
+        if (allDayChevron.InputTransparent != fading)
+            allDayChevron.InputTransparent = fading;
 
         if (allDayChevronDrawable.PointsUp != geometry.AllDayExpanded)
         {

@@ -103,6 +103,44 @@ public class AllDayTests
     }
 
     [Test]
+    public void The_chevron_fades_below_the_day_header_on_a_swipe_and_recovers_if_it_is_cancelled()
+    {
+        var items = Enumerable.Range(1, 4).Select(i => TestAppointment.AllDay(Monday, 1, $"event-{i}"));
+        var harness = new SchedulerHarness(Monday, items, visibleDays: 1);
+        var header = harness.Scheduler.HeaderHeight;
+        var chevron = harness.AllDayChevron;
+        var stripHeight = SchedulerGeometry.AllDayStripHeight(3);
+        var halfVisible = 1 - chevron.HeightRequest / (2 * stripHeight);
+
+        harness.ScrollPagerTo(harness.PageStride * (1 + halfVisible));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(chevron.TranslationY, Is.EqualTo(header).Within(0.01));
+            Assert.That(chevron.Opacity, Is.EqualTo(0.5).Within(0.01));
+            Assert.That(chevron.InputTransparent, Is.True);
+        });
+
+        harness.ScrollPagerTo(harness.PageStride * 2);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(chevron.TranslationY, Is.EqualTo(header).Within(0.01));
+            Assert.That(chevron.Opacity, Is.Zero);
+            Assert.That(chevron.InputTransparent, Is.True);
+        });
+
+        harness.ScrollPagerTo(harness.PageStride);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.AllDayChevronBottom, Is.EqualTo(header + stripHeight).Within(0.01));
+            Assert.That(chevron.Opacity, Is.EqualTo(1));
+            Assert.That(chevron.InputTransparent, Is.False);
+        });
+    }
+
+    [Test]
     public void A_frame_of_a_swipe_moves_the_strip_without_repainting_it()
     {
         // The canvas is three pages wide. Repainting it on every frame just to move the rule beneath
@@ -308,6 +346,15 @@ public class AllDayTests
             Assert.That(harness.AllDayChevronBottom, Is.EqualTo(shortHeight));
             Assert.That(harness.AppointmentTaps, Is.Empty);
             Assert.That(harness.HeaderTaps, Is.Empty);
+        });
+
+        harness.Relayout(scheduler.HeaderHeight + 8);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.AllDayChevronBottom, Is.EqualTo(scheduler.HeaderHeight));
+            Assert.That(harness.AllDayChevron.Opacity, Is.EqualTo(1));
+            Assert.That(harness.AllDayChevron.InputTransparent, Is.False);
         });
 
         harness.TapAllDayChevron();
