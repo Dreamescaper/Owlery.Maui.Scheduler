@@ -231,8 +231,9 @@ control. Each page sizes its own strip and shows the chevron only if that page w
 collapsed.
 
 Folding and unfolding reuse the three-height layout and scroll compensation from paging. The
-transition lays out the all-day bars once and moves the edge of the body. When a swipe starts, the
-strip follows the pager again.
+transition lays out the all-day bars once and moves the edge of the body. During the transition the
+scroll viewport uses the grid's background to cover bars below that edge, including between timed
+appointments. When a swipe starts, the strip follows the pager again.
 
 **A height change must not rebuild.** The strip changes the body's height, and a height change
 reaches `UpdateViewport`, which used to apply geometry — re-laying out all three pages — for any

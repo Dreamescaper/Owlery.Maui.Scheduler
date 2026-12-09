@@ -1356,6 +1356,12 @@ public partial class SchedulerView : ContentView
         if (Math.Abs(verticalScroll.TranslationY - offset) >= 0.01)
             verticalScroll.TranslationY = offset;
 
+        // The body covers the header below the moving edge, including where grid content is sparse.
+        var bodyBackground = timeline && allDayStripReach - shown >= 0.5 ? GridBackgroundColor : Colors.Transparent;
+
+        if (verticalScroll.BackgroundColor != bodyBackground)
+            verticalScroll.BackgroundColor = bodyBackground;
+
         // Keep the hours in place until the resized native scroll view takes the full offset.
         var contentOffset = -offset;
 
