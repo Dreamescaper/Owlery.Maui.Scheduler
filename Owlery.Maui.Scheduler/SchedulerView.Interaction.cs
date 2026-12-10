@@ -260,6 +260,10 @@ public partial class SchedulerView
             point.X - (dragOriginalBounds.X + view.TranslationX),
             point.Y - (dragOriginalBounds.Y + view.TranslationY));
 
+        // The bounds are page coordinates (the page's offset lives in TranslationX), so the remainder
+        // of a column is the appointment's place across its own day.
+        dragColumnFraction = DropTargetResolver.ColumnFraction(geometry, dragOriginalBounds.X);
+
         // The timer starts at touch-down, so holding still is what wins. This is the whole reason
         // interaction is handled on the drawing surface -- see OnSurfaceStartInteraction.
         longPressTimer = Dispatcher.CreateTimer();
@@ -512,9 +516,10 @@ public partial class SchedulerView
             dragGrabOffset,
             slotOffset,
             dragOriginalBounds.Height,
-            DragSnapMinutes);
+            DragSnapMinutes,
+            dragColumnFraction);
 
-        var snappedX = target.XWithinPage(geometry, TimelineSurface.AppointmentGap);
+        var snappedX = target.XWithinPage(geometry);
         var snappedY = target.Y(geometry);
 
         // Converted out of surface space into the control's own, which is where the overlay lives.

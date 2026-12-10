@@ -356,6 +356,10 @@ public partial class SchedulerView : ContentView
     private bool dragArmed;
     private Rect dragOriginalBounds;
     private Point dragGrabOffset;
+
+    // Where the dragged appointment sat across its day column when it was picked up, as a fraction of
+    // the column's width, so it keeps that place in whichever column it is dragged to.
+    private double dragColumnFraction;
     private Point interactionStart;
     private bool interactionMoved;
     private DateTime dragDropStart;

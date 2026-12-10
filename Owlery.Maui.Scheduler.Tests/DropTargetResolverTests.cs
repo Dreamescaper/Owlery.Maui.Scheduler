@@ -98,6 +98,41 @@ public class DropTargetResolverTests
         Assert.That(target.DayIndex, Is.EqualTo(3));
     }
 
+    [Test]
+    public void The_day_is_the_column_the_appointment_lines_up_with_not_the_nearest_to_its_left_edge()
+    {
+        // An appointment sharing Wednesday from 60% of the way across: its left edge is nearer
+        // Thursday's column, and it is still on Wednesday.
+        var geometry = Geometry();
+        var target = DropTargetResolver.Resolve(
+            geometry, Monday, new Point(PageOffset + (2.6 * geometry.DayWidth), 0), Point.Zero, PageOffset, 50, 15, 0.6);
+
+        Assert.That(target.DayIndex, Is.EqualTo(2));
+    }
+
+    [Test]
+    public void Keeps_its_place_across_the_column()
+    {
+        var geometry = Geometry();
+        var target = DropTargetResolver.Resolve(
+            geometry, Monday, new Point(PageOffset + (4.6 * geometry.DayWidth), 0), Point.Zero, PageOffset, 50, 15, 0.6);
+
+        Assert.That(target.XWithinPage(geometry), Is.EqualTo(4.6 * geometry.DayWidth).Within(1e-9));
+    }
+
+    [TestCase(0.0, 0.0)]
+    [TestCase(1.0, 0.0)]
+    [TestCase(2.25, 0.25)]
+    [TestCase(6.5, 0.5)]
+    public void A_left_edge_is_measured_across_its_own_column(double columns, double expected)
+    {
+        var geometry = Geometry();
+
+        Assert.That(
+            DropTargetResolver.ColumnFraction(geometry, columns * geometry.DayWidth),
+            Is.EqualTo(expected).Within(1e-9));
+    }
+
     [TestCase(0, -1)]
     [TestCase(10, -1)]
     [TestCase(PageWidth / 2, 0)]
