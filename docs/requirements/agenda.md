@@ -39,8 +39,12 @@ inside a filled circle, as the other surfaces do.
 **AGD-7** Every appointment is one row. Rows are ordered by start time, with longer appointments
 first when their starts are equal, while otherwise preserving the host's order.
 
-**AGD-8** An appointment belongs to the day it starts. An appointment crossing midnight is not
-repeated on later days.
+**AGD-8** A timed appointment belongs to the day it starts. One crossing midnight is not repeated on
+later days.
+
+**AGD-8a** An all-day appointment has a row on every day it covers, before that day's timed rows.
+Month and week headings count it once, however many of their days it covers; a day's marker counts it
+on each of its days.
 
 **AGD-9** By default, a row is as tall as its template's content requires. Rows are estimated before
 first use, then measured and kept at that measured height when they return to the screen. A host that

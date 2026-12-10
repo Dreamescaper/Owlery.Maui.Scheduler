@@ -46,6 +46,10 @@ internal static class AppointmentLayoutEngine
 
         foreach (var appointment in appointments)
         {
+            // Placed in the strip above the hours instead; see AllDayLayoutEngine.
+            if (appointment.IsAllDay)
+                continue;
+
             var start = appointment.StartIn(view);
             var dayIndex = DateOnly.FromDateTime(start).DayNumber - pageStart.DayNumber;
 
@@ -64,8 +68,8 @@ internal static class AppointmentLayoutEngine
             if (rawEnd <= windowStart || rawStart >= windowEnd)
                 continue;
 
-            // Anything that survives is clipped to the window in LayoutDay. An appointment running
-            // past midnight is clipped to its own day; multi-day rendering is out of scope.
+            // Anything that survives is clipped to the window in LayoutDay. A timed appointment
+            // running past midnight is clipped to its own day; only all-day ones span days.
             (dayBuckets[dayIndex] ??= []).Add(new Resolved(appointment, start, end));
         }
 

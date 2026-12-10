@@ -350,4 +350,58 @@ public class SchedulerMonthViewTests
         // survives to be rented for a chip.
         Assert.That(harness.AllAppointmentViews, Has.Count.EqualTo(1));
     }
+
+    [Test]
+    public void A_day_with_more_than_its_cell_holds_is_marked_with_how_many_are_hidden()
+    {
+        // Regression: the layout counted the overflow but the page never kept it, so the drawable
+        // read an empty list and painted every crowded cell as if it were complete.
+        var day = new DateTime(2026, 8, 12);
+        var harness = new SchedulerHarness(
+            day,
+            [.. Enumerable.Range(0, 10).Select(n => TestAppointment.At(day, $"{8 + n:00}:00", 1, $"a{n}"))],
+            viewMode: SchedulerViewMode.Month);
+
+        var shown = harness.CentrePageAppointments.Count;
+        var (canvas, recording) = RecordingCanvas.Create();
+
+        harness.SurfaceDrawable.Draw(canvas, new RectF(0, 0, 3 * (float)SchedulerHarness.ViewWidth, (float)SchedulerHarness.ViewHeight));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(shown, Is.GreaterThan(0).And.LessThan(10));
+            Assert.That(recording.Strings, Does.Contain($"+{10 - shown} more"));
+        });
+    }
+
+    [Test]
+    public void A_day_whose_appointments_all_fit_has_no_marker()
+    {
+        var day = new DateTime(2026, 8, 12);
+        var harness = new SchedulerHarness(day, [TestAppointment.At(day, "10:00", 1)], viewMode: SchedulerViewMode.Month);
+        var (canvas, recording) = RecordingCanvas.Create();
+
+        harness.SurfaceDrawable.Draw(canvas, new RectF(0, 0, 3 * (float)SchedulerHarness.ViewWidth, (float)SchedulerHarness.ViewHeight));
+
+        Assert.That(recording.Strings, Has.None.EndsWith("more"));
+    }
+
+    [Test]
+    public void A_change_that_only_moves_a_count_still_repaints_it()
+    {
+        // The chips a crowded cell shows can stay exactly as they were while the number behind its
+        // marker changes — one more appointment late in the day. Nothing then repaints the grid on its
+        // own, so the marker kept the old count until something unrelated did.
+        var day = new DateTime(2026, 8, 12);
+        TestAppointment[] Crowded(int count) =>
+            [.. Enumerable.Range(0, count).Select(n => TestAppointment.At(day, $"{8 + n:00}:00", 1, $"a{n}"))];
+
+        var harness = new SchedulerHarness(day, Crowded(10), viewMode: SchedulerViewMode.Month);
+        var repaints = harness.RecordSurfaceRepaints();
+
+        harness.Scheduler.ItemsSource = Crowded(11);
+        harness.Dispatcher.RunPendingDispatches();
+
+        Assert.That(repaints.Count(nameof(IGraphicsView.Invalidate)), Is.GreaterThan(0));
+    }
 }

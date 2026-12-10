@@ -83,7 +83,8 @@ cited design section first; `docs/design/README.md` maps every § to its file.
   the pool. A drag's two views are the only exceptions — the original it lifted, and the follower on
   the overlay — and `PlacedViews` names both so the tests can hold the rest to the rule; add to that
   property, do not work around it. The check covers everything under the control, not only the
-  scrolling surface: the follower is not on it.
+  scrolling surface: the follower is not on it, and nor are the timeline's all-day bars, which live on
+  the header strip in `PageSlot.AllDayViews` (§23).
 - **Appointment views are pooled and rebound, never rebuilt** (§5, §6). Anything attached to a view
   must be attached once, at creation, and must read the currently bound appointment rather than
   capture one. The pool is deliberately unbounded; do not add a cap.
@@ -135,9 +136,11 @@ cited design section first; `docs/design/README.md` maps every § to its file.
   the control as a new instance in the collection. Do not add a per-appointment subscription — that is
   one subscription per item across the whole range a host is told to keep loaded, to learn something
   the collection already reports.
-- **A host's `DateTime` is interpreted in exactly one place** (§9). `AppointmentTime.In` holds the
-  whole rule — `DateTimeKind` decides, `ISchedulerAppointment.TimeZone` speaks only when the kind is
-  silent — and everything that lays appointments out goes through it. Do not re-derive it per surface.
+- **A host's `DateTime` is interpreted in exactly one type** (§9, §23). `AppointmentTime.In` holds
+  the whole rule for timed values — `DateTimeKind` decides, `ISchedulerAppointment.TimeZone` speaks
+  only when the kind is silent — and `AppointmentTime.DaysOf` the rule for all-day ones, which are
+  dates and ignore kind and zone alike. Everything that lays appointments out goes through one or the
+  other. Do not re-derive either per surface, and do not route an all-day value through `In`.
 - **The floating fast path is load-bearing, not a tidy-up** (§9, §15). `Unspecified` with no zone, and
   anything already in the view's zone, must return without touching the time-zone database. Measured:
   removing it costs the timeline layout 4× for UTC appointments and 16× for zoned ones, per slot,
@@ -200,7 +203,8 @@ State lives in one file on purpose. Fields declared next to the code that uses t
 class ends up with two of them meaning the same thing.
 
 Logic that is arithmetic rather than view manipulation belongs in `Internal/` as an ordinary type —
-`DropTargetResolver`, `EdgePagingDetector`, `AppointmentLayoutEngine`, `MonthLayoutEngine`. Those are
+`DropTargetResolver`, `EdgePagingDetector`, `AppointmentLayoutEngine`, `MonthLayoutEngine`,
+`AllDayLayoutEngine`. Those are
 directly unit-testable without the MAUI test host, and that is the point of moving them.
 
 A self-contained *piece of chrome* belongs there too, owning its own views rather than scattering

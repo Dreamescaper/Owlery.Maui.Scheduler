@@ -186,16 +186,18 @@ In `Agenda`:
 | `VisibleDays` | `int` | `7` | How many days a timeline page shows. `7` is a week, `3` a three-day view, `1` a single day; `5` gives a working week. Changing it animates the columns to their new width. Ignored outside `Timeline`. |
 | `FirstDayOfWeek` | `DayOfWeek` | `Monday` | Which day starts the week. Only applies when `VisibleDays` is 7 — shorter pages start on `DisplayDate` instead, which is what puts today in the leading column. |
 | `TimeGutterWidth` | `double` | `52` | Width of the fixed left column holding the hour labels. |
-| `HeaderHeight` | `double` | `52` | Height of the day-name/day-number strip above the grid. |
+| `HeaderHeight` | `double` | `52` | Height of the day-name/day-number strip above the grid. A timeline's all-day strip, when there is one, sits beneath it and adds to the header; this value does not include it. |
+| `AllDayMaxLines` | `int` | `3` | Maximum lines shown in the collapsed all-day strip, including any `+N` count on the last line. Values below 1 are treated as 1. |
+| `IsAllDayExpanded` | `bool` | `false` | Two-way. Expands the all-day strip to the available height below the day headers. Tapping `+N` sets it to true. Tapping the chevron or the gutter beside the strip toggles it. The value is retained across navigation. |
 | `TimeFormat` | `string` | `"HH:mm"` | Format string for hour-gutter labels and the drag time indicator. |
 | `TimeZone` | `TimeZoneInfo` | `TimeZoneInfo.Local` | The zone the calendar is displayed in: the axis appointments are placed on, and the clock behind *today* and the current-time line. It does not decide what your data means — see [`ISchedulerAppointment`](#ischedulerappointment). |
 
-Appointments falling outside `StartHour`–`EndHour` are clipped to the visible window; an appointment
-running past midnight is clipped to its own day.
+Appointments falling outside `StartHour`–`EndHour` are clipped to the visible window; a timed
+appointment running past midnight is clipped to its own day. All-day appointments are not on the hour
+grid at all — see [All-day appointments](#all-day-appointments).
 
-**Changing any property in this group rebuilds all three rendered weeks.** They are configuration, not
-per-frame state — set them once rather than animating them. `InitialScrollTime` is the exception: it
-rebuilds nothing and is read the next time the timeline appears.
+Changing timeline geometry can rebuild all three rendered weeks. The all-day properties only
+rebuild the all-day strips. `InitialScrollTime` is read the next time the timeline appears.
 
 ### Working time and shading
 
@@ -368,7 +370,7 @@ rebind appointment views.
 | `AppointmentDragStarting` | `SchedulerAppointmentDragStartingEventArgs` | A long press has been held on an appointment, before it lifts. **Cancellable.** |
 | `AppointmentDropTargetChanged` | `SchedulerAppointmentDropTargetChangedEventArgs` | A drag comes to rest on a different boundary. Not a movement event — silent while the finger travels within one boundary, and silent when the appointment is first picked up. |
 | `AppointmentDropped` | `SchedulerAppointmentDroppedEventArgs` | A dragged appointment is released. Apply the move to your data before returning. |
-| `HeaderTapped` | `SchedulerHeaderTappedEventArgs` | The header above a timeline day column is tapped. Silent outside `Timeline`. |
+| `HeaderTapped` | `SchedulerHeaderTappedEventArgs` | The header above a timeline day column is tapped, including empty space in the all-day strip. Silent outside `Timeline`. |
 | `TimeGutterTapped` | `SchedulerTimeGutterTappedEventArgs` | The timeline hour gutter is tapped. Silent outside `Timeline`. |
 | `VisibleDatesChanged` | `SchedulerVisibleDatesChangedEventArgs` | The visible period changes, including on first layout and when an agenda extends at either edge. This is the data-loading hook. When a `DisplayDate` change slides to the new period, it is raised once the slide has finished — `DisplayDate` itself changes at once — so a period you have not loaded yet slides in empty and fills when your collection changes. |
 
@@ -394,6 +396,8 @@ public interface ISchedulerAppointment
     DateTime Start { get; }
     DateTime End { get; }
     string? Subject { get; }
+    TimeZoneInfo? TimeZone => null;
+    bool IsAllDay => false;
 }
 ```
 
@@ -404,6 +408,7 @@ public interface ISchedulerAppointment
 | `End` | End. Items shorter than 15 minutes still get a tappable box. |
 | `Subject` | Short text used to build the accessibility description. May be `null`. |
 | `TimeZone` | `TimeZoneInfo?`, default `null`. The zone `Start` and `End` are written in, when their `Kind` does not already say. A default interface member, so existing implementations keep compiling. |
+| `IsAllDay` | `bool`, default `false`. Whether the appointment covers whole days rather than a span of time — see [All-day appointments](#all-day-appointments). A default interface member, like `TimeZone`. |
 
 **How your times are read.** `DateTimeKind` decides, and `TimeZone` speaks only when the kind is
 silent:
@@ -431,6 +436,54 @@ skipped is moved forward by the gap, and a reading that happens twice is taken a
 time-zone database. Reading them as instants costs roughly 4× the layout, and as wall-clock in another
 zone roughly 16× — per rendered page, over your whole loaded collection. Worth knowing before putting a
 zone on every appointment across a wide range; `docs/design/verification.md` has the numbers.
+
+#### All-day appointments
+
+Return `true` from `IsAllDay` and `Start` and `End` are read as **calendar dates**, nothing else:
+
+| | |
+|---|---|
+| First day | The date of `Start`. |
+| Last day | The date of `End` — exclusive when `End` is midnight, inclusive otherwise. So 24 Dec 00:00 → 27 Dec 00:00 and 24 Dec 00:00 → 26 Dec 23:59 both cover the 24th, 25th and 26th. |
+| `End` on or before `Start` | One day. |
+| `Kind`, `TimeZone` | **Ignored.** Nothing is converted into the view's `TimeZone`. |
+| Time of day | Ignored, except that an `End` of exactly midnight is exclusive, per the row above. |
+
+The last two rows are the point. A birthday on the 7th is not an instant, and converting one as if it were
+moves it onto the 6th or the 8th for some viewer. However your backend stores it, the date you hand
+over is the date drawn.
+
+Where it appears:
+
+| Surface | Shown as |
+|---|---|
+| `Timeline` | A bar in a strip beneath the day headers, spanning the columns it covers, cut at the page's edges. The strip stays above the hours and takes no space when the page has no all-day appointments. While collapsed it shows up to `AllDayMaxLines` lines, using the last line for `+N` wherever bars are hidden. While expanded it can take the entire area below the day headers. Rows that extend past the calendar's lower edge are clipped. The expanded strip has no `+N` count or vertical scrolling. During a swipe it grows or shrinks in step with the pages. |
+| `Month` | A bar across its days, above that day's timed appointments, carried on into the next row when it crosses a week. Timed chips follow on below the day's lowest bar; a cell that cannot show everything gives its last line to `MonthOverflowFormat` as usual, counting hidden bars with hidden chips. |
+| `Agenda` | A row on **every** day it covers, ahead of that day's timed rows. Month and week headings count it once. |
+
+Every surface draws it from the same template as a timed appointment — `AppointmentTemplate`,
+`MonthAppointmentTemplate` or `AgendaAppointmentTemplate` — so branch inside the template on your own
+type's `IsAllDay`: the timeline's strip gives each bar a single line about 20 units tall, and a time
+of day would read as midnight to midnight. Assistive technology is given its subject and dates rather
+than times.
+
+A bar is cut where the page ends, and in a month where the week row ends, so on its own an appointment
+running Tuesday to Thursday looks the same on Wednesday of a one-day view as one lasting only that day.
+The control says where it cut, on the view itself:
+
+| Attached property | |
+|---|---|
+| `SchedulerView.ContinuesBefore` | `bool`, read-only. The appointment began before this bar's first day. |
+| `SchedulerView.ContinuesAfter` | `bool`, read-only. The appointment goes on past this bar's last day. |
+
+Read them with `SchedulerView.GetContinuesBefore(view)` / `GetContinuesAfter(view)`. They are set
+before the view's `BindingContext`, so `OnBindingContextChanged` sees this bar's values, and they can
+also change without a rebind — the same appointment on the next day's page — so watch them in
+`OnPropertyChanged` or bind to them (`{Binding Source={RelativeSource Self}, Path=(scheduler:SchedulerView.ContinuesBefore)}`).
+Always `false` on a timed appointment and on an agenda row. The control draws no marks of its own.
+
+It can be tapped — `AppointmentTapped` — but not dragged; a long press does nothing. On a timeline a
+tap on the strip beside a bar, or on a `+N`, is reported as `HeaderTapped` for that day.
 
 Implement this on your own type and keep the domain object on it — that instance is the template's
 binding context, so the template can read whatever it needs.
@@ -636,8 +689,10 @@ its old time when the handler returns and jumps forward when the change lands.
 |---|---|---|
 | `Date` | `SchedulerMoment` | Midnight on the day whose header was tapped. |
 
-Raised only while `ViewMode` is `Timeline`. A month's header names weekdays rather than dates, while
-an agenda names days in its leading gutter. Tap a month cell or agenda space instead — `CellTapped`
+Raised only while `ViewMode` is `Timeline`. The all-day strip is part of the header: a tap on one of
+its bars is `AppointmentTapped`. A tap on a `+N` count expands the strip, and a tap on empty space
+reports that column's day here. A month's header names weekdays rather than dates, while an agenda
+names days in its leading gutter. Tap a month cell or agenda space instead — `CellTapped`
 reports the whole day.
 
 A natural use is drilling in from a week to a single day:
@@ -800,5 +855,5 @@ which the control observes like any other change.
 keeps showing it at half opacity. Both that copy and the one under the finger come from
 `AppointmentTemplate`, so nothing extra is needed to support it.
 
-**Not supported.** Multi-week grids; all-day and multi-day appointment spans; resizing an appointment
-by its edges. See [design §14](design/README.md).
+**Not supported.** Multi-week grids; timed appointments spanning midnight, which are drawn on the day
+they start; dragging an all-day appointment; resizing an appointment by its edges. See [design §14](design/README.md).

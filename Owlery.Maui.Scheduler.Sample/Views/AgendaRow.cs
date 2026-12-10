@@ -90,7 +90,7 @@ public sealed class AgendaRow : Border
         subject.Text = appointment.Subject;
 
         detail.TextColor = ink;
-        detail.Text = $"{appointment.Start:HH:mm}–{appointment.End:HH:mm}";
+        detail.Text = appointment.IsAllDay ? "All day" : $"{appointment.Start:HH:mm}–{appointment.End:HH:mm}";
 
         // Every other appointment gets no second line, so the sample actually exercises rows of two
         // different heights rather than pretending they are uniform.

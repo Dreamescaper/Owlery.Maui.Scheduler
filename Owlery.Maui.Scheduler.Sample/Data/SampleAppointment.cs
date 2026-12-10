@@ -48,6 +48,17 @@ public sealed record SampleAppointment(
     public DateTime End => Start + Duration;
 
     /// <summary>
+    /// Whether this covers whole days. Declared here so the templates can read it from the host's own
+    /// type; the control reads it through <see cref="ISchedulerAppointment.IsAllDay"/>.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="Start"/> is then the first day's midnight and <see cref="Duration"/> a whole number
+    /// of days, so <see cref="End"/> is the midnight after the last — which the control reads as
+    /// exclusive.
+    /// </remarks>
+    public bool IsAllDay { get; init; }
+
+    /// <summary>
     /// Returns a new appointment at <paramref name="newStart"/>, keeping its identity, length and
     /// everything else.
     /// </summary>

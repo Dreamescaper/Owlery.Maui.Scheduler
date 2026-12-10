@@ -14,6 +14,9 @@ internal class RecordingCanvas : DispatchProxy
 
     public List<LineOperation> Lines { get; } = [];
 
+    /// <summary>Every string drawn, in order.</summary>
+    public List<string> Strings { get; } = [];
+
     public static (ICanvas Canvas, RecordingCanvas Recording) Create()
     {
         var canvas = DispatchProxy.Create<ICanvas, RecordingCanvas>();
@@ -38,6 +41,9 @@ internal class RecordingCanvas : DispatchProxy
                 break;
             case nameof(ICanvas.FillEllipse):
                 Ellipses.Add(new EllipseOperation(fillColor!, Rectangle(args!)));
+                break;
+            case nameof(ICanvas.DrawString) when args is [string text, ..]:
+                Strings.Add(text);
                 break;
             case nameof(ICanvas.DrawLine):
                 Lines.Add(new LineOperation(

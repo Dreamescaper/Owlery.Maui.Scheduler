@@ -51,7 +51,7 @@ internal sealed class MonthSurface(MonthGeometry geometry) : ISchedulerSurface
             cell.X + MonthGeometry.ChipInset,
             cell.Y + MonthGeometry.DayNumberHeight
                 + chip.Line * (MonthGeometry.ChipHeight + MonthGeometry.ChipGap),
-            Math.Max(1, cell.Width - MonthGeometry.ChipInset * 2),
+            Math.Max(1, cell.Width * chip.CellSpan - MonthGeometry.ChipInset * 2),
             MonthGeometry.ChipHeight);
     }
 

@@ -82,6 +82,26 @@ internal sealed class PageSlot
     /// </remarks>
     public List<View> SectionViews { get; } = [];
 
+    /// <summary>
+    /// This page's bars in the timeline's all-day strip, which lives with the day headers rather than
+    /// on the scrolling surface.
+    /// </summary>
+    /// <remarks>
+    /// Apart from <see cref="Views"/> for the same reason as <see cref="SectionViews"/>: hit-testing
+    /// the grid walks that list in surface space, and these are not in it. They have a pool of their
+    /// own, parented on the header strip, so renting one never reparents it.
+    /// </remarks>
+    public List<View> AllDayViews { get; } = [];
+
+    /// <summary>Where each of <see cref="AllDayViews"/> sits; parallel to it, like <see cref="Positions"/>.</summary>
+    public List<IAppointmentPlacement> AllDayPositions { get; } = [];
+
+    /// <summary>How many lines this page's strip needs, its overflow marker's included.</summary>
+    public int AllDayLines { get; set; }
+
+    /// <summary>What this page's strip could not fit, per day column.</summary>
+    public IReadOnlyList<int> AllDayOverflow { get; set; } = [];
+
     /// <summary>The day headers for this page, moved as a unit.</summary>
     public required Grid Header { get; init; }
 
