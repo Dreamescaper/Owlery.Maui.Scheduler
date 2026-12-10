@@ -18,6 +18,8 @@ dotnet build Owlery.Maui.Scheduler.Sample/Owlery.Maui.Scheduler.Sample.csproj -f
 ```
 
 On Windows, run the unpackaged sample with the .NET MAUI Windows workload installed.
+The Windows app manifest declares per-monitor DPI awareness so WinUI routes wheel input to the
+scheduler at the monitor's display scale.
 
 ```sh
 dotnet build Owlery.Maui.Scheduler.Sample/Owlery.Maui.Scheduler.Sample.csproj -f net10.0-windows10.0.19041.0 -t:Run

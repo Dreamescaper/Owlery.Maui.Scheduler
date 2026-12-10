@@ -53,7 +53,14 @@ A mouse cannot drag a `ScrollViewer`. With a mouse, periods change through the h
 screen should, though none has been tried (§15). A **vertical** wheel over the pages scrolls the hours rather than turning the page: a
 `ScrollViewer` that can only scroll sideways turns a vertical wheel into sideways scrolling, so the
 content panel handles the wheel before the pager sees it and scrolls the vertical scroll view above
-by hand — handling it there also keeps it from ever reaching that scroll view.
+by hand — handling it there also keeps it from ever reaching that scroll view. A touchpad can emit
+separate wheel events for both axes in one gesture. In the Windows sample, small sideways deltas
+during a vertical scroll could trigger the pager's native snap.
+
+Two Windows-only prototypes put both axes in a single scroller with rails and horizontal snap
+points. The `ScrollViewer` version still paged during mostly vertical touchpad input. The newer
+`ScrollView` version could change both offsets in the same gesture. On the tested touchpad,
+combining the two scroll surfaces therefore did not provide reliable axis locking.
 
 ## Things that were only found by running it
 
