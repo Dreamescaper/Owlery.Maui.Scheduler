@@ -130,6 +130,155 @@ what else happens to be in the day.
 It is only edges this fixes: an hour line that falls inside a single long appointment is still covered
 by that appointment's box.
 
-Appointments shorter than 15 minutes are still given a 15-minute box so they stay tappable, and an
-appointment running past midnight is clipped to the visible window of its own day.
+Appointments shorter than 15 minutes are still given a 15-minute box so they stay tappable, and a
+timed appointment running past midnight is clipped to the visible window of its own day.
 
+## 23. All-day appointments
+
+An appointment opts in with `ISchedulerAppointment.IsAllDay`, a default interface member like
+`TimeZone`, so existing implementations compile unchanged. Inferring it instead — a start and an end
+both on midnight — was rejected: a timed booking from 00:00 to 24:00 is a real thing, and there would be
+no way to say "this one is timed" short of nudging it off midnight.
+
+### Dates, not instants
+
+An all-day appointment's `Start` and `End` are read as calendar dates by `AppointmentTime.DaysOf`, and
+nothing else about them is consulted — not the time of day, not `DateTimeKind`, not the appointment's
+`TimeZone`, not the view's. That is the second of the two places a host's `DateTime` is interpreted,
+beside `AppointmentTime.In`, and it deliberately does not route through `In`. The time-zone model
+(`docs/plan/2026-09-03-timezone-model.md`) named this as the case where an instant is actively wrong: a
+birthday stored as UTC midnight is the 6th for anyone west of Greenwich once converted. Hosts with an
+instant-storing backend still get the right answer without having to know there is a question.
+
+`End` is exclusive at midnight and inclusive otherwise, because hosts send both shapes — the midnight
+after the last day (iCalendar's `DTEND`) and the last moment of the last day — and both mean the same
+three days. An end on or before the start is one day rather than nothing, so a host that sends
+`End == Start` for a single date gets that date.
+
+### Packing
+
+`AllDayLayoutEngine` packs bars greedily into lines across a run of columns: earliest first, then
+longest, then the host's order, each on the lowest line free across all of its days. Greedy is what
+every calendar does and what a reader expects; an optimal packing would move bars between lines as
+neighbouring days change, which reads as the strip shuffling. A bar never changes line part-way
+along. The same packer lays out the timeline's strip and each week row of a month.
+
+What does not fit is decided by one rule for both, generalising the month cell's (§18): a column whose
+contents all fit shows them all, otherwise its last line becomes a count. A bar spanning several
+columns is shown only if it fits in every one; one that does not is counted in all of them rather than
+drawn as a stub, which would read as the appointment ending early. Hiding it can push a neighbouring
+column into overflow, which can hide a bar there in turn, so the rule is iterated to a fixed point — it
+only ever adds overflow, so it settles, in practice in a pass or two.
+
+### The timeline's strip lives in the header
+
+The bars are on the header strip — the three-page `AbsoluteLayout` that already carries the day
+headers and is translated by the pager offset (§8) — not on the scrolling surface. A row at the top of
+the scrolling content would scroll away with the hours, and every calendar keeps it pinned. The header
+strip is already outside the vertical scroll view and already mirrored to the pager, so it gets both
+for free, and the header's existing `TapGestureRecognizer` is allowed there for exactly that reason
+(§11). Taps on bars are resolved by arithmetic in `OnHeaderTapped`; the views stay input-transparent.
+
+That puts them on a different parent from the grid's views, so they have a pool of their own
+(`allDayPool`). It is still filled from `AppointmentTemplate` — one template (§6) — and only exists
+because renting a view across two parents would reparent it on every rotation. The views are kept in
+`PageSlot.AllDayViews`, apart from `PageSlot.Views` for the reason `SectionViews` is: hit-testing the
+grid walks `Views` in surface space. `ShiftSlot`, `ApplyDayWidth` and `PlacedViews` each cover them, so
+the rule that every drawn view belongs to a page (§6) holds for them too.
+
+**Its height.** The strip is as tall as the page on screen needs. Sizing it to the busiest of the
+three rendered pages was tried first, so that its height would hold still while a swipe showed two
+pages at once; it reserved an empty strip over a day with nothing all-day whenever the day beside it
+had something, which read as a bug. So at rest the height is the centre page's, and part-way through
+a swipe or a navigation slide the strip shows the two pages' heights blended by the pager's progress,
+recomputed on every pager scroll event. It has arrived by the time the slide settles, so the rotation
+changes nothing on screen; the rotation itself is skipped while recentring, because its pages and its
+offset only agree once both are written. A navigation slide jumps to the outgoing page before
+animating, and at that offset the blend is the outgoing page's height, so the jump is invisible too.
+
+A frame of that animation must not lay anything out. The first version did — it resized the header
+and the body on every frame — and at a week of 500 appointments a month it took late frames from
+19–23% to 26–29% and the worst from ~160 to ~215 ms (`PerfRun`, iOS 26.5 simulator, two runs each).
+So `StripAt` gives three heights. The body is laid out against the smaller of the two pages' strips
+and the header against the larger, each written once, as the swipe starts or settles. What a frame
+moves is the body's `TranslationY`, down by however much of the strip is shown past where the body is
+laid out, with the gutter and the pager translated back up by as much so the hours stay put; the
+header, which spans both rows of the root grid and sits beneath the body, shows through above it. The
+rule beneath the strip is a `BoxView` translated to the shown height rather than painted on the
+strip's canvas, which is three pages wide and was being repainted every frame to move one line. The
+root grid clips, because a translated body would otherwise draw its bottom edge over whatever the
+host put below the control. Measured the same way, that version came out at 20–24% and ~180 ms.
+
+What makes that acceptable is that the hours do not move. The strip comes out of the body's height,
+and `HoldHoursAcrossStripChange` scrolls the timeline by exactly what its laid-out height grew, so every hour
+stays where it was on screen and the strip covers the top of the day instead of pushing it down. The
+scroll has to land in the same frame as the header's new height, and the two arrive differently: the
+height on the next layout pass, a scroll at once. So the change is recorded where the strip is sized
+and applied from the body's own resize, which is that layout pass — along with the body's
+translation, which is measured against the height the body actually has. A strip closing near the top of the
+day has less above it to give back than it took, so there the hours move by the shortfall — and a drag
+is corrected by that residue, since touch points arrive in the timeline's coordinates.
+
+The collapsed strip uses the host's `AllDayMaxLines` (three by default). Overflow is drawn as
+`+N` to fit even a narrow day column. Tapping a count or the gutter chevron sets the two-way
+`IsAllDayExpanded` property. The expanded strip uses the same layout and packs every line.
+Its visible height is capped by the arranged calendar content below the day headers. The header's
+clip hides lines beyond that edge while leaving the collapsed line budget intact. The cap reads the
+whole content height because the time grid may shrink to zero. The chevron translates with the
+bottom edge of the shown strip, in line with `+N` when collapsed. Both directions of a swipe use
+the same progress for the strip heights and the chevron fade. A page contributes its strip height
+to the fade if it can overflow when collapsed, and zero otherwise. The chevron fades over one
+line of that contribution and stops at the top of the strip. Its hit target is transparent while
+it fades or until its page becomes current. The day header is a fallback for a short viewport or
+narrow gutter. A separate touch target spans the gutter alongside the current strip so a tap can
+toggle it at a fixed position. Its layout follows the strip's reach while its hit test uses the
+height currently shown. The chevron supplies the accessible action. The expansion state belongs
+to the control.
+
+Folding and unfolding reuse the three-height layout and scroll compensation from paging. The
+transition lays out the all-day bars once and moves the edge of the body. During the transition the
+scroll viewport uses the grid's background to cover bars below that edge, including between timed
+appointments. When a swipe starts, the strip follows the pager again.
+
+**A height change must not rebuild.** The strip changes the body's height, and a height change
+reaches `UpdateViewport`, which used to apply geometry — re-laying out all three pages — for any
+change on either axis. That height change happens on the very swipe or navigation slide that brought a
+busier week in, and a rebuild there ends the slide (`RebuildAll` cuts it short) and repopulates pages
+the rotation had just placed. A timeline lays nothing out against the body's height — its content is
+measured in hours, and what reads the viewport reads it live — so a height-only change on a timeline
+now stores the value and stops. A month still re-applies on height alone; its rows are a function of
+it (§18).
+
+### One appointment, several pieces
+
+A month row and an agenda day each hold *a piece* of a multi-day appointment, so one appointment can be
+two placements on one page: a bar from Saturday to Tuesday is two pieces of a month, and a three-day
+holiday is three agenda rows. Reconciliation matched views by `Key` (§6), and treated two views
+claiming one key as the out-of-contract duplicate it guards against — handing one back to the pool, to
+be rented straight out again: the same views, but a rebind and a repaint on every refresh.
+
+Placements therefore carry an `Identity`, which is the key unless the appointment is in pieces, in
+which case it is the key plus where the piece sits — the row's first cell in a month, the date in an
+agenda. Reconciliation reads a view's identity from the placement at its index, since
+`PageSlot.Views` and `PageSlot.Positions` are parallel (and `DetachFromSlot` keeps them so). Identity
+is not a wider key: everything handed back to the host still goes through `Resolve` by `Key`, and a
+piece is still the host's appointment.
+
+A piece also says whether it was cut. Once a bar is clipped to a page or a week row, its first and last
+columns no longer say whether the appointment went on past them, so `AllDayLayoutEngine.SpansIn`
+records it as it clips, and the placement carries it as `ContinuesBefore` / `ContinuesAfter`. The
+control hands those to the template as read-only attached properties on the view rather than drawing
+marks itself: the bar is the host's template, and the host knows how its own bars should say "goes on".
+They are written before the binding context, because a pooled template typically reads everything in
+`OnBindingContextChanged`; and they change without a rebind when a page is laid out one day later
+and the same view is kept for the same appointment. Agenda rows do not carry them — a row is one day,
+not a bar, and its section already shows which day it is.
+
+### Interaction
+
+All-day appointments can be tapped and not dragged. They are never in `PageSlot.Views` on a timeline,
+so the long press never finds them, and on a month or agenda nothing is draggable anyway. Dragging one
+to another day is a different gesture — it moves in whole days, along the strip — and dragging one onto
+the grid turns it into a timed appointment with a duration nobody chose; neither was worth the
+machinery for a first cut. A tap on the strip that misses a bar is a header tap for that column, so the
+strip never swallows the tap a host uses to open a day.

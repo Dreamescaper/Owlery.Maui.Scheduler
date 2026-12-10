@@ -300,6 +300,30 @@ public class AgendaSurfaceTests
     }
 
     [Test]
+    public void A_measurement_does_not_carry_over_when_an_appointment_becomes_all_day()
+    {
+        // Same key, but the template now renders an all-day row — no time, perhaps a different
+        // layout — so the height measured for the timed row says nothing about it.
+        var geometry = Geometry();
+        var surface = new AgendaSurface(geometry);
+        var timed = TestAppointment.At(Day(3), "10:00", 1, "same") with { Identity = "flips" };
+
+        surface.Layout([timed], Page);
+        var row = surface.Rows.Single(candidate => candidate.Kind is AgendaRowKind.Appointment);
+        surface.ApplyMeasuredHeights([(row, RowHeight + 27)]);
+
+        surface.Invalidate();
+        surface.Layout([timed with { IsAllDay = true }], Page);
+        var rebuilt = surface.Rows.Single(candidate => candidate.Kind is AgendaRowKind.Appointment);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(rebuilt.Measured, Is.False);
+            Assert.That(rebuilt.Height, Is.EqualTo(RowHeight));
+        });
+    }
+
+    [Test]
     public void Clearing_measurements_makes_a_rebuilt_row_use_the_estimate_again()
     {
         var geometry = Geometry();

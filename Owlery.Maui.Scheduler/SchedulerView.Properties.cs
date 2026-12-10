@@ -6,6 +6,36 @@ namespace Owlery.Maui.Scheduler;
 /// <summary>The public surface: what a host can set, bind to and listen for.</summary>
 public partial class SchedulerView
 {
+    private static readonly BindablePropertyKey ContinuesBeforePropertyKey = BindableProperty.CreateAttachedReadOnly(
+        "ContinuesBefore", typeof(bool), typeof(SchedulerView), false);
+
+    private static readonly BindablePropertyKey ContinuesAfterPropertyKey = BindableProperty.CreateAttachedReadOnly(
+        "ContinuesAfter", typeof(bool), typeof(SchedulerView), false);
+
+    /// <summary>Set on an all-day bar's view when the appointment began before the bar's first day.</summary>
+    public static readonly BindableProperty ContinuesBeforeProperty = ContinuesBeforePropertyKey.BindableProperty;
+
+    /// <summary>Set on an all-day bar's view when the appointment goes on past the bar's last day.</summary>
+    public static readonly BindableProperty ContinuesAfterProperty = ContinuesAfterPropertyKey.BindableProperty;
+
+    /// <summary>
+    /// Whether the appointment a view shows began before the first day its bar covers — cut at the
+    /// edge of a timeline page or of a month's week row.
+    /// </summary>
+    /// <remarks>
+    /// Set by the control on the views it makes from a template, before their
+    /// <see cref="BindableObject.BindingContext"/>, so it is current by the time
+    /// <c>OnBindingContextChanged</c> runs; it also raises a change of its own when only the cut
+    /// moves. Always false on a timed appointment and in an agenda.
+    /// </remarks>
+    public static bool GetContinuesBefore(BindableObject view) => (bool)view.GetValue(ContinuesBeforeProperty);
+
+    /// <summary>
+    /// Whether the appointment a view shows goes on past the last day its bar covers. See
+    /// <see cref="GetContinuesBefore"/>.
+    /// </summary>
+    public static bool GetContinuesAfter(BindableObject view) => (bool)view.GetValue(ContinuesAfterProperty);
+
     public static readonly BindableProperty DisplayDateProperty = BindableProperty.Create(
         nameof(DisplayDate), typeof(DateTime), typeof(SchedulerView), DateTime.Today,
         BindingMode.TwoWay, propertyChanged: OnDisplayDateChanged);
@@ -49,6 +79,15 @@ public partial class SchedulerView
     public static readonly BindableProperty AgendaEmptyTextProperty = BindableProperty.Create(
         nameof(AgendaEmptyText), typeof(string), typeof(SchedulerView), "No appointments",
         propertyChanged: OnAgendaEmptyTextChanged);
+
+    public static readonly BindableProperty IsAllDayExpandedProperty = BindableProperty.Create(
+        nameof(IsAllDayExpanded), typeof(bool), typeof(SchedulerView), false,
+        BindingMode.TwoWay, propertyChanged: OnAllDayFoldChanged);
+
+    public static readonly BindableProperty AllDayMaxLinesProperty = BindableProperty.Create(
+        nameof(AllDayMaxLines), typeof(int), typeof(SchedulerView), 3,
+        coerceValue: (_, value) => Math.Max(1, (int)value),
+        propertyChanged: OnAllDayFoldChanged);
 
     public static readonly BindableProperty MonthOverflowFormatProperty = BindableProperty.Create(
         nameof(MonthOverflowFormat), typeof(string), typeof(SchedulerView), "+{0} more",
@@ -264,6 +303,32 @@ public partial class SchedulerView
     {
         get => (DataTemplate?)GetValue(MonthAppointmentTemplateProperty);
         set => SetValue(MonthAppointmentTemplateProperty, value);
+    }
+
+    /// <summary>
+    /// Whether the timeline's all-day strip is unfolded past <see cref="AllDayMaxLines"/>.
+    /// <b>Two-way</b>: the reader can toggle it by tapping the chevron or the gutter beside the strip,
+    /// and expand it by tapping a <c>+N</c> count.
+    /// </summary>
+    /// <remarks>
+    /// Kept across navigation: a day with nothing folded away shows the strip it needs, and the next
+    /// busy day opens unfolded. The expanded strip can take all the space below the day headers.
+    /// Any lines beyond the available height are clipped. The strip itself has no vertical scrolling.
+    /// </remarks>
+    public bool IsAllDayExpanded
+    {
+        get => (bool)GetValue(IsAllDayExpandedProperty);
+        set => SetValue(IsAllDayExpandedProperty, value);
+    }
+
+    /// <summary>
+    /// How many lines the folded all-day strip shows. A day with more gives the last of them to a
+    /// <c>+N</c> count. At least 1; 3 by default.
+    /// </summary>
+    public int AllDayMaxLines
+    {
+        get => (int)GetValue(AllDayMaxLinesProperty);
+        set => SetValue(AllDayMaxLinesProperty, value);
     }
 
     /// <summary>
@@ -1034,6 +1099,8 @@ public partial class SchedulerView
 
         view.pool.Clear();
         view.pool.Template = view.ActiveTemplate;
+        view.allDayPool.Clear();
+        view.allDayPool.Template = view.AppointmentTemplate;
         view.RepopulateAllSlots();
     }
 

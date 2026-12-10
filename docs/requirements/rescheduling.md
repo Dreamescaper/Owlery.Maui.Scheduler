@@ -138,3 +138,6 @@ appointment unchanged and requests nothing.
 **DND-22** Changing duration by dragging an edge.
 
 **DND-23** Dragging more than one appointment at once.
+
+**DND-45** Dragging an all-day appointment, to another day or onto the hour grid. It can be tapped
+like any appointment; a long press on it does nothing.

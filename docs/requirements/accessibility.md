@@ -7,6 +7,9 @@ What assistive technology can reach, and the reasoning behind what is deliberate
 **ACC-2** An appointment is announced with enough to identify it without looking: what it is, which
 day, and its start and end times.
 
+**ACC-2a** An all-day appointment is announced with what it is and the dates it covers, without
+times.
+
 **ACC-3** Day headers are readable by screen readers, so the structure of the week can be established.
 
 **ACC-3a** Agenda month, week and day sections are readable by screen readers, so the grouped list can

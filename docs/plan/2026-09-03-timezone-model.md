@@ -28,7 +28,8 @@ Neither should have to know which one the API was designed for.
 - **All-day and multi-day appointments.** Already out of scope (`docs/API.md:679`,
   `docs/design/README.md:39`). Worth noting because all-day is the case where a UTC instant is
   actively wrong — a birthday is not an instant, and converting one moves it across midnight for
-  some viewer. If all-day is ever added, this model needs revisiting.
+  some viewer. If all-day is ever added, this model needs revisiting. *(Since added: all-day values
+  bypass this model entirely and are read as dates — `docs/design/data-and-layout.md` §23.)*
 - **Recurrence.** Not supported, and the reason wall-clock+zone storage matters is mostly recurrence.
 - **Making the control a time library.** It renders. It does not persist, and it must not legislate
   how a host stores its data.

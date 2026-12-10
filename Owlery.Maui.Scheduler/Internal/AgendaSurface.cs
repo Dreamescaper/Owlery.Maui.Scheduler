@@ -20,6 +20,14 @@ internal sealed class AgendaSurface(AgendaGeometry geometry) : ISchedulerSurface
     private DateOnly tablePage;
     private bool dirty = true;
     private readonly Dictionary<object, double> measuredHeights = [];
+
+    /// <summary>
+    /// Kept apart from <see cref="measuredHeights"/> because a host can flip an appointment between
+    /// timed and all-day without changing its key, and the two render differently — the template
+    /// sees a different <see cref="ISchedulerAppointment.IsAllDay"/>, and the row loses its time.
+    /// One measurement serves every day of a multi-day row, which all render alike.
+    /// </summary>
+    private readonly Dictionary<object, double> allDayMeasuredHeights = [];
     private DateOnly loadedPage;
     private DateOnly loadedStart;
     private DateOnly loadedEnd;
@@ -62,8 +70,14 @@ internal sealed class AgendaSurface(AgendaGeometry geometry) : ISchedulerSurface
         dirty = true;
 
         if (clearMeasurements)
+        {
             measuredHeights.Clear();
+            allDayMeasuredHeights.Clear();
+        }
     }
+
+    private Dictionary<object, double> MeasurementsFor(ISchedulerAppointment appointment) =>
+        appointment.IsAllDay ? allDayMeasuredHeights : measuredHeights;
 
     /// <summary>
     /// Drops the row table and the window over it, for when there is nothing left to lay out.
@@ -208,9 +222,9 @@ internal sealed class AgendaSurface(AgendaGeometry geometry) : ISchedulerSurface
                         measuredHeight = geometry.EstimatedRowHeight;
 
                     measuredHeight = Math.Max(geometry.MinimumRowHeight, measuredHeight);
-                    measuredHeights[row.Appointment.Key] = measuredHeight;
+                    MeasurementsFor(row.Appointment)[row.Appointment.Key] = measuredHeight;
                 }
-                else if (!measuredHeights.TryGetValue(row.Appointment.Key, out measuredHeight))
+                else if (!MeasurementsFor(row.Appointment).TryGetValue(row.Appointment.Key, out measuredHeight))
                 {
                     continue;
                 }
@@ -301,7 +315,7 @@ internal sealed class AgendaSurface(AgendaGeometry geometry) : ISchedulerSurface
             var height = Math.Max(geometry.MinimumRowHeight, measuredHeight);
 
             if (row.Appointment is not null)
-                measuredHeights[row.Appointment.Key] = height;
+                MeasurementsFor(row.Appointment)[row.Appointment.Key] = height;
 
             if (Math.Abs(row.Height - height) < 0.5)
             {

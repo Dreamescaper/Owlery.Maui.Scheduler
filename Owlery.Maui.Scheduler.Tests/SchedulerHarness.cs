@@ -16,10 +16,14 @@ internal sealed class TestAppointmentView : ContentView
 
     public int BindingChanges { get; private set; }
 
+    /// <summary>What the cut marks read as the binding context last changed, as a template would.</summary>
+    public (bool Before, bool After) ContinuesSeenOnBind { get; private set; }
+
     protected override void OnBindingContextChanged()
     {
         base.OnBindingContextChanged();
         BindingChanges++;
+        ContinuesSeenOnBind = (SchedulerView.GetContinuesBefore(this), SchedulerView.GetContinuesAfter(this));
     }
 }
 
@@ -280,6 +284,20 @@ internal sealed class SchedulerHarness
     public void DetachFromWindow() => page.Content = null;
 
     public void ReattachToWindow() => page.Content = Scheduler;
+
+    /// <summary>Opens the timeline at a fixed time, with nothing left owed to the scroll.</summary>
+    /// <remarks>
+    /// Left alone, the timeline opens near the current time, and the request made during the load
+    /// inside the constructor comes before the harness stands in for the platform scroll, so it stays
+    /// owed. A test reading the scroll would then pass or fail depending on the hour it ran at.
+    /// </remarks>
+    public void OpenAt(TimeOnly time)
+    {
+        Scheduler.InitialScrollTime = time;
+        DetachFromWindow();
+        ReattachToWindow();
+        Relayout();
+    }
 
     public void ScrollVerticallyTo(double y)
     {
@@ -578,6 +596,83 @@ internal sealed class SchedulerHarness
     /// <summary>Taps a day header, addressed by the page and column it belongs to.</summary>
     public void TapHeader(int slotIndex, int dayIndex) =>
         SendTap(headerStrip!, new Point(HeaderXAt(slotIndex, dayIndex), Scheduler.HeaderHeight / 2));
+
+    /// <summary>The bars in the timeline's all-day strip, which live on the header strip, not the surface.</summary>
+    public IReadOnlyList<TestAppointmentView> AllDayBars =>
+        headerStrip is null ? [] : [.. headerStrip.OfType<TestAppointmentView>().Where(view => view.IsVisible)];
+
+    /// <summary>The chevron beside the strip that folds and unfolds it.</summary>
+    public GraphicsView AllDayChevron =>
+        Descendants(Scheduler).OfType<GraphicsView>().Single(view => view.Drawable is AllDayChevronDrawable);
+
+    /// <summary>Whether the chevron points up, which is the way a tap folds.</summary>
+    public bool AllDayChevronPointsUp => ((AllDayChevronDrawable)AllDayChevron.Drawable).PointsUp;
+
+    /// <summary>Where the chevron's touch target ends below the top of the control.</summary>
+    public double AllDayChevronBottom => AllDayChevron.TranslationY + AllDayChevron.HeightRequest;
+
+    /// <summary>Taps the chevron beside the strip.</summary>
+    public void TapAllDayChevron() => SendTap(AllDayChevron, new Point(10, 10));
+
+    public BoxView AllDayGutter => Descendants(Scheduler).OfType<BoxView>()
+        .Single(view => view.AutomationId == SchedulerView.AllDayGutterAutomationId);
+
+    /// <summary>Taps the gutter beside the strip, relative to the top of the strip.</summary>
+    public void TapAllDayGutter(Point point) => SendTap(AllDayGutter, point);
+
+    /// <summary>How tall the header strip asks to be — the day headers plus the all-day strip.</summary>
+    public double HeaderStripHeight => headerStrip!.HeightRequest;
+
+    /// <summary>
+    /// Lays the control out again at the same size, as the platform does on the pass after a
+    /// height request changes — which is when a resized header reaches the body below it.
+    /// </summary>
+    public void Relayout(double height = ViewHeight)
+    {
+        ((IView)Scheduler).Measure(ViewWidth, height);
+        ((IView)Scheduler).Arrange(new Rect(0, 0, ViewWidth, height));
+
+        // Without handlers the arrange stops at the control, so the body below the header is placed
+        // here the way the platform places it.
+        ((IView)timelineScroll).Arrange(new Rect(0, BodyTop, ViewWidth, Math.Max(0, height - BodyTop)));
+    }
+
+    /// <summary>How far the body's content is moved back up against the body's own translation.</summary>
+    public double ContentTranslationY => pagerScroll.TranslationY;
+
+    /// <summary>Starts counting the repaints the all-day strip's canvas is asked for.</summary>
+    public RecordingHandler RecordAllDayStripRepaints() =>
+        RecordingHandler.AttachTo(headerStrip!.Children.OfType<GraphicsView>().Single());
+
+    /// <summary>Where the rule beneath the all-day strip is drawn, below the day headers.</summary>
+    public double AllDayRuleY
+    {
+        get
+        {
+            var rule = headerStrip!.Children.OfType<BoxView>().Single();
+            return AbsoluteLayout.GetLayoutBounds(rule).Bottom + rule.TranslationY - Scheduler.HeaderHeight;
+        }
+    }
+
+    /// <summary>Where the body is laid out to start: the header row's height.</summary>
+    public double BodyTop => ((Grid)Scheduler.Content).RowDefinitions[0].Height.Value;
+
+    /// <summary>
+    /// Where the body's top edge is drawn: laid out at <see cref="BodyTop"/>, moved down mid-swipe to
+    /// uncover the all-day strip.
+    /// </summary>
+    public double BodyDrawnTop => BodyTop + timelineScroll.TranslationY;
+
+    /// <summary>Where the start of the hour grid would draw before clipping.</summary>
+    public double HourGridDrawnTop => BodyDrawnTop + pagerScroll.TranslationY - TimelineScrollY;
+
+    /// <summary>Taps a line of the all-day strip, in a column addressed like <see cref="TapHeader"/>.</summary>
+    public void TapAllDay(int slotIndex, int dayIndex, int line) =>
+        SendTap(headerStrip!, new Point(
+            HeaderXAt(slotIndex, dayIndex),
+            Scheduler.HeaderHeight + SchedulerGeometry.AllDayLineGap
+                + line * (SchedulerGeometry.AllDayLineHeight + SchedulerGeometry.AllDayLineGap)
+                + SchedulerGeometry.AllDayLineHeight / 2));
 
     /// <summary>Taps the hour gutter level with a time.</summary>
     public void TapGutter(TimeSpan time) => TapGutterAt(GutterYAt(time));

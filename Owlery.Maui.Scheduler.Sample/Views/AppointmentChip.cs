@@ -51,6 +51,6 @@ public sealed class AppointmentChip : Border
         BackgroundColor = SamplePalette.Fill(appointment.Palette);
         dot.Fill = new SolidColorBrush(ink);
         label.TextColor = ink;
-        label.Text = $"{appointment.Start:HH:mm} {appointment.Subject}";
+        label.Text = appointment.IsAllDay ? appointment.Subject : $"{appointment.Start:HH:mm} {appointment.Subject}";
     }
 }
