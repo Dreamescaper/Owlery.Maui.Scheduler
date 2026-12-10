@@ -582,7 +582,12 @@ In a recording of a slow swipe to a week without all-day events, the chevron ros
 the time-zone label and faded out. On the return swipe, the chevron appeared while both weeks were
 still visible and moved with the strip as the busy week settled.
 
-**Not yet checked on a device:** a tap on a bar (`adb shell input tap` on Android, per §15 — not
-`maui devflow ui tap`), the strip closing while scrolled to the top of the day, a navigation slide onto a
-week with more all-day lines, the month's bars and the agenda's repeated rows, and anything on Android.
-The headless suite covers the arithmetic and the reconciliation of all of them.
+On the Medium_Phone Android emulator (API 37), the same 35-event fixture was verified with real
+`adb shell input` gestures. A bar raised `AppointmentTapped`. Two taps at the same gutter
+coordinate expanded and collapsed the strip. Tapping `+33` filled the area below the day headers,
+and tapping the lower chevron restored the hour grid. Recorded swipes to a week without all-day
+events and back showed the chevron fading out and in while the pages were still moving.
+
+**Not yet checked on a device:** closing the strip while scrolled to the top of the day, a navigation
+slide onto a week with more all-day lines, and Android rendering of all-day entries in month and
+agenda views. The headless suite covers their layout and reconciliation.
