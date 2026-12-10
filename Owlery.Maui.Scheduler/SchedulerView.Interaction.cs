@@ -784,7 +784,12 @@ public partial class SchedulerView
         SetScrollingEnabled(true);
         gutter.ClearIndicator();
 
-        AppointmentDropped?.Invoke(this, new SchedulerAppointmentDroppedEventArgs(Resolve(appointment), Moment(dragDropStart)));
+        // Only a target resolved during this drag is reported. One is resolved only while the pager is at
+        // rest, so a drag that never saw it at rest has none: dragDropStart then still holds the previous
+        // drag's drop, or no date at all on the first, and reporting it moved the appointment there. Put
+        // down like an interrupted drag instead.
+        if (lastDropTarget is { } dropStart)
+            AppointmentDropped?.Invoke(this, new SchedulerAppointmentDroppedEventArgs(Resolve(appointment), Moment(dropStart)));
 
         // Settled from the model, whatever the host did with the drop: a host that applied the move
         // renders at the new time, and one that did nothing renders where the appointment already was.
