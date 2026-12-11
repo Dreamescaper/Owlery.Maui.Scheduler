@@ -179,6 +179,7 @@ internal partial class PagingScrollViewHandler : ViewHandler<PagingScrollView, S
         }
 
         CancelJumpTimeout();
+        jumpRetries = 0;
         ApplyTarget(animated: false);
         pendingJumpX = AtTarget ? null : e.ScrollX;
 
@@ -240,11 +241,27 @@ internal partial class PagingScrollViewHandler : ViewHandler<PagingScrollView, S
         timer.IsRepeating = false;
         timer.Tick += (_, _) =>
         {
-            if (pendingJumpX is not null)
-                CompleteJump();
+            if (pendingJumpX is null)
+                return;
+
+            CompleteJump();
+
+            // Given up on, the jump may still have landed elsewhere (see OnViewChanged): the control's page
+            // is the target, so the viewer is put back on it rather than left showing another page
+            if (!userScrolling && !animatingToTarget && !AtTarget)
+                ApplyTarget(animated: false);
         };
         return timer;
     }
+
+    /// <summary>Times a jump that landed on the wrong offset has been asked for again.</summary>
+    private int jumpRetries;
+
+    /// <summary>
+    /// How many times a jump that landed elsewhere is asked for again. One is what a resize needs; the
+    /// limit only keeps a viewer that never complies from being asked forever.
+    /// </summary>
+    private const int MaxJumpRetries = 3;
 
     private void CancelJumpTimeout() => jumpTimeout?.Stop();
 
@@ -351,7 +368,19 @@ internal partial class PagingScrollViewHandler : ViewHandler<PagingScrollView, S
             VirtualView?.SetScrolledPosition(jump);
 
             if (Math.Abs(offset - jump) < 0.5)
+            {
                 CompleteJump();
+            }
+            else if (!e.IsIntermediate
+                && jumpRetries < MaxJumpRetries
+                && PagingOffset.Fits(jump, PlatformView.ViewportWidth, PlatformView.ExtentWidth))
+            {
+                // Landed elsewhere: restoring a maximized window shrinks the content before the viewport,
+                // the offset is clamped, and the jump asked for again once the viewport has shrunk came to
+                // rest a page further on (snap points), with nothing to put it back. Asked for again.
+                jumpRetries++;
+                ChangeOffset(jump, animated: false);
+            }
 
             return;
         }
@@ -421,6 +450,7 @@ internal partial class PagingScrollViewHandler : ViewHandler<PagingScrollView, S
 
     public static void MapPageWidth(PagingScrollViewHandler handler, PagingScrollView view)
     {
+
         if (handler.contentHost is not null)
             handler.contentHost.PageWidth = view.PageWidth;
     }

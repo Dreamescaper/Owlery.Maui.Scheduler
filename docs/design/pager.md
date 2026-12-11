@@ -170,6 +170,14 @@ the view mode changes, makes the `ScrollViewer` move or misreport its offset wit
 Read as the user, that was a page turn. A move that arrives within 300ms of the viewer or its content
 changing size is put back to the offset the control holds rather than reported.
 
+**On Windows a jump during a resize came to rest a page further on.** Restoring a maximized window,
+the control asks for the centre page at the new width while the viewer is still wide: the content
+shrinks first and clamps the offset, and the jump asked for again once the viewport has shrunk came to
+rest a page past it, on the snap point after. Nothing put it back: the jump was waited for, then given
+up by its timeout, and the next period stayed on screen under the current one's header. A jump that
+comes to rest elsewhere is now asked for again (at most three times), and a jump given up by the
+timeout puts the viewer back on the control's offset.
+
 **Android draws scroll content outside the scroll view.** MAUI leaves `ClipChildren` off on its
 Android layout views so shadows can spill, which means the pager is drawn without being clipped to
 its own bounds — and the pager's content is three pages wide with an opaque background, so the page
