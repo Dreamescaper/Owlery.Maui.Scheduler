@@ -74,7 +74,8 @@ scheduler.AppointmentTapped += (_, e) => OpenDetail(e.Appointment);
 ```
 
 The control fetches nothing itself. It tells you which dates it needs through `VisibleDatesChanged`;
-you assign `ItemsSource`.
+you assign `ItemsSource`. [`getting-started.md`](getting-started.md) builds the same page step by step,
+including a minimal appointment template.
 
 ---
 

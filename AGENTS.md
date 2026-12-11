@@ -39,9 +39,11 @@
 
 ## Documentation
 
-- Four documents describe this control and answer different questions. They must not be merged:
-  `docs/requirements/` (what it does, as behaviour), `docs/API.md` (the public surface),
+- Four reference documents describe this control and answer different questions. They must not be
+  merged: `docs/requirements/` (what it does, as behaviour), `docs/API.md` (the public surface),
   `docs/design/` (why it is built this way), `Owlery.Maui.Scheduler/AGENTS.md` (how to work on it).
+- `docs/getting-started.md` is the short on-ramp to them: install, register, one template, one
+  data-loading loop. Keep it minimal and link into the reference documents instead of repeating them.
 - Consult them for behaviour and feature context before asking for clarification.
 - Documentation drift is a defect, not a follow-up. Update the matching document in the same change —
   `Owlery.Maui.Scheduler/AGENTS.md` lists which change lands in which document.

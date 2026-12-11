@@ -44,6 +44,9 @@ new SchedulerView
 `VisibleDatesChanged` is the data-loading hook: it reports the range on screen plus a prefetch window,
 including on first layout.
 
+See [`docs/getting-started.md`](docs/getting-started.md) for a complete first page — a minimal
+appointment template, the data-loading loop, and what the control deliberately leaves to the host.
+
 ## The three surfaces
 
 The same control shows a run of days as a timeline, a calendar month, or a continuous agenda. They are
@@ -62,6 +65,7 @@ tried live.*
 
 | Document | Answers |
 |---|---|
+| [`docs/getting-started.md`](docs/getting-started.md) | The shortest path to a first working page |
 | [`docs/API.md`](docs/API.md) | The public surface — properties, events, contracts, defaults |
 | [`docs/design/`](docs/design/README.md) | Why it is built this way — decisions, alternatives rejected, costs |
 | [`docs/requirements/`](docs/requirements/README.md) | What it does, as behaviour |

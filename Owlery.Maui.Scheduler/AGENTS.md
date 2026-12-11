@@ -37,9 +37,9 @@
 
 ## Documentation Set
 
-Four documents describe this project. They answer different questions and must not be merged. All
-of them except this one live in `docs/`, at the repository root — the project folder holds code and
-agent instructions only:
+Four reference documents describe this project. They answer different questions and must not be
+merged. All of them except this one live in `docs/`, at the repository root — the project folder holds
+code and agent instructions only:
 
 | Document | Answers |
 |---|---|
@@ -47,6 +47,9 @@ agent instructions only:
 | `docs/API.md` | What the public surface is — properties, events, contracts, defaults. |
 | `docs/design/` | Why it is built this way — decisions, alternatives rejected, costs. |
 | `AGENTS.md` | How to work on it. |
+
+`docs/getting-started.md` is the short on-ramp to them: install, register, one template, one
+data-loading loop. Keep it minimal and link into the reference documents instead of repeating them.
 
 `docs/design/` is one file per subject, and each keeps the section numbers the decisions were written
 with — §1 to §21, grouped rather than renumbered, so an older reference to "DESIGN.md section 19"
@@ -61,6 +64,8 @@ the matching document in the same change:
 
 - Added, removed or renamed a public property, event or method → update `docs/API.md`, including its
   default value, and regenerate the Blazor bindings (see below).
+- Changed setup, the required template, or the first data-loading loop → update
+  `docs/getting-started.md` so the shortest path still works as written.
 - Changed what the user sees or can do → update the relevant file in `docs/requirements/`, keeping
   the numbered identifiers stable. Add new numbers rather than renumbering existing ones.
 - Chose an approach over an alternative, or hit a platform constraint that shaped the code → record
