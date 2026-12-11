@@ -287,10 +287,10 @@ dotnet build Owlery.Maui.Scheduler/Owlery.Maui.Scheduler.csproj -f net10.0-windo
   installed — fails on a target framework it never asked for. The guard costs nothing here and is
   the difference between the package being usable on a Linux runner and not. The release workflow
   runs on macOS precisely so the iOS target is built and packed.
-- **The Windows target is declared only on a Windows host**, for the same reason. It follows that a
-  package packed on macOS carries no Windows build: a Windows app restoring it gets the `net10.0`
-  assembly, which has no pager handler, so the pages do not scroll. Shipping Windows in the package
-  needs the pack to run where that target builds.
+- **The Windows target is enabled on Windows hosts by default.** The macOS release workflow opts
+  into it with `OwleryIncludeWindowsTarget` and `EnableWindowsTargeting`. It disables Windows
+  resource-index expansion and generation for this C# library because those steps require
+  `MakePri.exe`, then verifies all four assemblies in the NuGet package before publishing.
 - `net10.0` contains no platform code, which is what lets the tests below run without a device.
 
 ## Sample App

@@ -4,12 +4,11 @@
     <!-- net10.0 carries no platform code, so the layout and geometry logic can be referenced and
          unit-tested from a plain project. iOS stays conditional so a consumer restoring on Linux
          with only the maui-android workload does not fail on a target framework it never asked
-         for; the release workflow runs on macOS so the package still ships all three. -->
+         for; the release workflow runs on macOS so the package still includes iOS. -->
     <TargetFrameworks>net10.0;net10.0-android</TargetFrameworks>
     <TargetFrameworks Condition="!$([System.OperatingSystem]::IsLinux())">$(TargetFrameworks);net10.0-ios</TargetFrameworks>
-    <!-- Windows only where it can be built, for the same reason iOS is conditional: a restore on
-         Linux or macOS must not fail on a target framework the consumer never asked for. -->
-    <TargetFrameworks Condition="$([System.OperatingSystem]::IsWindows())">$(TargetFrameworks);net10.0-windows10.0.19041.0</TargetFrameworks>
+    <!-- Windows is enabled on Windows hosts and can be opted into by the macOS package build. -->
+    <TargetFrameworks Condition="$([System.OperatingSystem]::IsWindows()) Or '$(OwleryIncludeWindowsTarget)' == 'true'">$(TargetFrameworks);net10.0-windows10.0.19041.0</TargetFrameworks>
 
     <UseMaui>true</UseMaui>
     <SingleProject>true</SingleProject>
