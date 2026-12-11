@@ -59,12 +59,58 @@
 - Add a test with any behaviour change, and mutation-check any test written for a performance fix:
   undo the change, confirm the test fails, put it back.
 
-## Pull Request Names
+## Pull Requests
+
+### Names
 
 - Use [Conventional Commits](https://www.conventionalcommits.org/) format for PR titles:
   `<type>(<scope>): <description>`.
 - Allowed scopes: `control`, `sample`, `tests`, `docs`. Omit the scope when the change affects all of
   them (e.g., `chore: update dependencies`).
+
+### Screenshots And Video
+
+- If the change can be seen, put a screenshot in the PR description. Capture it from the sample app.
+- If the change is motion — a transition, a gesture, scrolling, paging, drag-and-drop — or a
+  screenshot would not show it, add a screen recording too.
+- If the PR fixes an existing problem, show it before and after: the same screen, the same steps,
+  on `main` and on the branch, side by side.
+- Changes nobody can see (tests, docs, internal refactors with no visible effect) need no media.
+  Do not add a screenshot just to have one.
+
+Capturing, on a simulator or emulator running the sample:
+
+```sh
+xcrun simctl io booted screenshot after.png                     # iOS
+xcrun simctl io booted recordVideo --codec h264 after.mov       # iOS, Ctrl+C to stop
+adb shell screencap /sdcard/after.png && adb pull /sdcard/after.png        # Android
+adb shell screenrecord /sdcard/after.mp4                                   # Android, Ctrl+C, then adb pull
+```
+
+### Attaching Media With The GitHub CLI
+
+`gh pr create`, `gh pr edit` and `gh pr comment` take `--attach <file>` (older gh lacks it — check
+`--help`). It uploads an image or video as a GitHub attachment, up to 50 files per command. Video
+renders as an inline player.
+
+Reference the local file in the body. `gh` uploads it and rewrites the reference to the uploaded
+URL. Files not referenced in the body are appended to the end:
+
+```markdown
+| Before | After |
+|---|---|
+| ![Paging jumps back](./before.png) | ![Paging stays](./after.png) |
+```
+
+```sh
+gh pr create --title "fix(control): …" --body-file body.md --attach ./before.png --attach ./after.png
+gh pr edit --attach './after.mp4'          # without a body flag, appends to the existing body
+```
+
+- Alt text goes after `#`: `--attach './before.png#Paging jumps back'`. Video takes no alt text.
+- If some uploads fail, the PR is still created or updated with the ones that succeeded, and `gh`
+  exits non-zero. Check the description, not just the exit code.
+- Keep the captured files out of the commit — they live only in the PR description.
 
 ## Execution Principles
 
