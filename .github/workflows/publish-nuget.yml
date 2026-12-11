@@ -36,7 +36,7 @@ jobs:
         run: >
           dotnet pack Owlery.Maui.Scheduler/Owlery.Maui.Scheduler.csproj
           --configuration Release --output artifacts
-          -p:OwleryIncludeWindowsTarget=true -p:EnableWindowsTargeting=true -p:ExpandPriResources=false -p:AppxGeneratePriEnabled=false
+          -p:OwleryIncludeWindowsTarget=true -p:EnableWindowsTargeting=true -p:ExpandPriResources=false -p:AppxGeneratePriEnabled=false -p:IncludeProjectPriFile=false
 
       - name: Verify packaged assemblies
         run: |
