@@ -5,11 +5,16 @@ exactly one package reference of its own.
 
 [![NuGet](https://img.shields.io/nuget/v/Owlery.Maui.Scheduler.svg)](https://www.nuget.org/packages/Owlery.Maui.Scheduler/)
 
-- Infinite horizontal paging through weeks, three days, or a single day, and a month surface.
+- Infinite horizontal paging through weeks, three days or a single day, plus month and agenda surfaces.
 - Drag-and-drop rescheduling, including across weeks by holding at the edge.
 - A drawn grid — hour lines, configurable sub-hour marks, non-working days and hours, today.
 - Semantic colours as ordinary bindable properties, so a MAUI `Style` or `AppThemeBinding` is the theme.
 - Appointment views are pooled and rebound, never rebuilt.
+
+![A week in the scheduler: coloured appointment boxes, all-day bars under the day headers, today's column shaded and circled, and a red current-time line](docs/images/timeline-week.png)
+
+*The sample app: a week of generated appointments, all-day bars in the strip under the day headers,
+today's column shaded and circled, and the current time marked in red.*
 
 ## Getting started
 
@@ -38,6 +43,20 @@ new SchedulerView
 
 `VisibleDatesChanged` is the data-loading hook: it reports the range on screen plus a prefetch window,
 including on first layout.
+
+## The three surfaces
+
+The same control shows a run of days as a timeline, a calendar month, or a continuous agenda. They are
+different surfaces rather than skins of one layout, so not every property carries over — the
+[API reference](docs/API.md#view-mode) says which.
+
+| Three days | Month | Agenda |
+|---|---|---|
+| <img src="docs/images/timeline-three-days.png" width="270" alt="Timeline with three day columns, all-day bars cut at the page edges and marked as continuing"> | <img src="docs/images/month.png" width="270" alt="Month view: six week rows, appointment chips, all-day bars and a +2 more marker"> | <img src="docs/images/agenda.png" width="270" alt="Agenda: a vertical list grouped by day, with all-day and timed rows"> |
+
+*`VisibleDays = 3`; `ViewMode = Month`; `ViewMode = Agenda`. The screenshots are the sample app on a
+simulator with generated data; its knobs drawer writes straight to these properties, so each can be
+tried live.*
 
 ## Documentation
 
