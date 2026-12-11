@@ -1,10 +1,7 @@
 name: Publish to NuGet
 
-# Publishing a GitHub release is the trigger. The tag it points at is what Nerdbank.GitVersioning
-# reads the version from, so a release on tag v0.1.4 publishes 0.1.4 — see version.json.
+# This experiment branch can only be run manually and never publishes a package.
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
       dry-run:
@@ -13,22 +10,16 @@ on:
         default: true
 
 permissions:
-  # Trusted Publishing: the workflow proves who it is with a short-lived OIDC token, which
-  # NuGet/login exchanges for an API key valid for minutes. There is no stored secret to leak,
-  # rotate, or forget to remove when someone leaves.
-  id-token: write
   contents: read
 
 jobs:
   publish:
-    # macOS, because the package includes a net10.0-ios target framework that only builds here.
+    if: inputs.dry-run
     runs-on: macos-15
 
     steps:
       - uses: actions/checkout@v5
         with:
-          # Nerdbank.GitVersioning walks the history to compute the version; a shallow clone
-          # gives it nothing to walk and the build fails rather than guessing.
           fetch-depth: 0
 
       - uses: actions/setup-dotnet@v5
@@ -38,39 +29,43 @@ jobs:
       - name: Install MAUI workloads
         run: dotnet workload install maui-android maui-ios
 
-      - name: Restore
-        run: |
-          dotnet restore Owlery.Maui.Scheduler/Owlery.Maui.Scheduler.csproj
-          dotnet restore Owlery.Maui.Scheduler.Tests/Owlery.Maui.Scheduler.Tests.csproj
-
       - name: Test
-        run: dotnet test Owlery.Maui.Scheduler.Tests/Owlery.Maui.Scheduler.Tests.csproj --configuration Release
+        run: dotnet test --project Owlery.Maui.Scheduler.Tests/Owlery.Maui.Scheduler.Tests.csproj --configuration Release
 
-      - name: Pack
-        run: dotnet pack Owlery.Maui.Scheduler/Owlery.Maui.Scheduler.csproj --configuration Release --output artifacts
+      - name: Pack with Windows cross-compilation
+        run: >
+          dotnet pack Owlery.Maui.Scheduler/Owlery.Maui.Scheduler.csproj
+          --configuration Release --output artifacts
+          -p:OwleryIncludeWindowsTarget=true -p:EnableWindowsTargeting=true
 
-      - name: Report what was packed
-        run: ls -lh artifacts
+      - name: Verify packaged assemblies
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          packages = list(Path("artifacts").glob("*.nupkg"))
+          assert len(packages) == 1, f"Expected one package, got {packages}"
+          with ZipFile(packages[0]) as package:
+              paths = [
+                  path for path in package.namelist()
+                  if path.startswith("lib/") and path.endswith("/Owlery.Maui.Scheduler.dll")
+              ]
+              for path in sorted(paths):
+                  print(path, flush=True)
+                  assert package.getinfo(path).file_size > 0, f"Empty assembly: {path}"
+
+              frameworks = {path.split("/")[1] for path in paths}
+              assert "net10.0" in frameworks
+              for platform in ("android", "ios"):
+                  assert any(tfm.startswith(f"net10.0-{platform}") for tfm in frameworks), platform
+              assert frameworks & {
+                  "net10.0-windows10.0.19041", "net10.0-windows10.0.19041.0"
+              }, "Missing Windows assembly"
+          PY
 
       - uses: actions/upload-artifact@v6
         with:
           name: nupkg
           path: artifacts/*
-
-      # Exchanges this run's OIDC token for a short-lived key. It only succeeds for a workflow
-      # the Trusted Publishing policy on nuget.org actually names — repository, workflow file
-      # and branch or tag all have to match, so a fork or a stray branch cannot publish.
-      - name: Authenticate to nuget.org
-        id: nuget-login
-        if: github.event_name == 'release' || inputs.dry-run == false
-        uses: NuGet/login@v1
-        with:
-          user: Dreamescaper
-
-      - name: Push to nuget.org
-        if: github.event_name == 'release' || inputs.dry-run == false
-        run: |
-          dotnet nuget push "artifacts/*.nupkg" \
-            --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}" \
-            --source https://api.nuget.org/v3/index.json \
-            --skip-duplicate
+          if-no-files-found: error
