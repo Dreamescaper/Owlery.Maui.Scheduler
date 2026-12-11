@@ -121,30 +121,136 @@ internal partial class PagingScrollViewHandler : ViewHandler<PagingScrollView, S
 
     private PointerEventHandler? wheelHandler;
 
+    /// <summary>The axis a wheel gesture was locked to, once it moved far enough to tell.</summary>
+    private enum WheelAxis { None, Vertical, Horizontal }
+
+    private WheelAxis wheelAxis;
+    private double wheelDeltaX, wheelDeltaY;
+    private bool wheelTurnedPage;
+    private long lastWheelTicks;
+    private double lastWheelStep;
+
+    /// <summary>A pause longer than this between wheel events ends a gesture. A touchpad's inertia keeps sending events, so a fling stays one gesture.</summary>
+    private const long WheelGestureGapMs = 200;
+
+    /// <summary>A shorter pause ends a gesture too when it follows a step no bigger than <see cref="WheelRestStep"/>: the swipe had come to rest.</summary>
+    private const long WheelRestGapMs = 80;
+
+    /// <summary>The size of the last steps of a touchpad's inertia (3 to 7 on the touchpad measured).</summary>
+    private const double WheelRestStep = 10;
+
+    private long lastWheelTurnTicks;
+
     /// <summary>
-    /// Hands a vertical wheel (or touchpad) scroll to the scroll view above, before this viewer sees it.
+    /// How long after a page turn the same gesture may turn another. One swipe's inertia has faded to
+    /// small steps by then (under 40 on the touchpad measured); a stream of quick swipes has not.
+    /// </summary>
+    private const long WheelRepeatTurnMs = 400;
+
+    /// <summary>A step at least this big, that long after a turn, is a further swipe rather than inertia.</summary>
+    private const double WheelRepeatTurnStep = 200;
+
+    /// <summary>How far a gesture moves before its axis is decided. A mouse notch (120) decides at once.</summary>
+    private const double WheelAxisLockDelta = 20;
+
+    /// <summary>How far a horizontal gesture moves before it turns the page.</summary>
+    private const double WheelPageTurnDelta = 60;
+
+    /// <summary>
+    /// Handles the wheel and the touchpad over the pages, before this viewer sees them: a vertical gesture
+    /// scrolls the hours, a horizontal one turns one page.
     /// </summary>
     /// <remarks>
     /// A ScrollViewer that can only scroll horizontally turns a vertical wheel into horizontal scrolling,
     /// so over the pages the wheel turned them instead of scrolling the hours. Handled here, on the
     /// content, the event never reaches this viewer — and so never the one above it either, which is
-    /// therefore scrolled by hand. A horizontal wheel or a shifted one is left to page as before.
+    /// therefore scrolled by hand. Horizontal input is handled here too: left to the viewer, a touchpad
+    /// swipe — a stream of small horizontal wheel events — went to the next snap point again and again
+    /// and ran over several pages. A gesture is locked to the axis it starts on, so the sideways drift of
+    /// a vertical touchpad scroll cannot turn the page, and turns at most one page. See docs/design/pager.md.
     /// </remarks>
     private void OnContentWheelChanged(object sender, PointerRoutedEventArgs e)
     {
+        e.Handled = true;
+
         var properties = e.GetCurrentPoint(PlatformView).Properties;
         var shift = (e.KeyModifiers & Windows.System.VirtualKeyModifiers.Shift) != 0;
+        var delta = properties.MouseWheelDelta;
 
-        if (properties.IsHorizontalMouseWheel || shift)
+        // Windows reports no start or end of a touchpad gesture, only its steps. A swipe's inertia fades
+        // into tiny steps and stops, so a short pause after a tiny step, or a longer one after any step,
+        // ends it. A pause after a big step is a finger that slowed down without lifting.
+        var now = Environment.TickCount64;
+        var gap = now - lastWheelTicks;
+        if (gap > WheelGestureGapMs || (gap > WheelRestGapMs && lastWheelStep <= WheelRestStep))
+            ResetWheelGesture();
+        lastWheelTicks = now;
+        lastWheelStep = Math.Abs(delta);
+
+        // A shifted vertical wheel scrolls sideways: wheel down (a negative delta) goes forward.
+        var horizontal = properties.IsHorizontalMouseWheel || shift;
+        var deltaX = properties.IsHorizontalMouseWheel ? delta : -delta;
+
+        if (horizontal)
+            wheelDeltaX += deltaX;
+        else
+            wheelDeltaY += delta;
+        if (wheelAxis == WheelAxis.None && Math.Abs(wheelDeltaX) + Math.Abs(wheelDeltaY) >= WheelAxisLockDelta)
+            wheelAxis = Math.Abs(wheelDeltaX) > Math.Abs(wheelDeltaY) ? WheelAxis.Horizontal : WheelAxis.Vertical;
+
+        if (horizontal)
+        {
+            if (wheelAxis != WheelAxis.Horizontal)
+                return;
+
+            if (!wheelTurnedPage && Math.Abs(wheelDeltaX) >= WheelPageTurnDelta)
+            {
+                wheelTurnedPage = true;
+                lastWheelTurnTicks = now;
+                TurnPage(Math.Sign(wheelDeltaX));
+            }
+            else if (wheelTurnedPage && now - lastWheelTurnTicks >= WheelRepeatTurnMs && Math.Abs(deltaX) >= WheelRepeatTurnStep)
+            {
+                // Swipes in quick succession reach us as one stream with no pause in it (Windows
+                // accelerates them), so they are told from one swipe's fading inertia by their strength.
+                lastWheelTurnTicks = now;
+                TurnPage(Math.Sign(deltaX));
+            }
+
             return;
+        }
 
-        e.Handled = true;
+        if (wheelAxis == WheelAxis.Horizontal)
+            return;
 
         if (FindVerticalScroller() is not { } vertical || vertical.VerticalScrollMode == WScrollMode.Disabled)
             return;
 
-        var target = Math.Clamp(vertical.VerticalOffset - properties.MouseWheelDelta, 0, vertical.ScrollableHeight);
+        var target = Math.Clamp(vertical.VerticalOffset - delta, 0, vertical.ScrollableHeight);
         vertical.ChangeView(null, target, null, disableAnimation: true);
+    }
+
+    private void ResetWheelGesture()
+    {
+        wheelAxis = WheelAxis.None;
+        wheelDeltaX = wheelDeltaY = 0;
+        wheelTurnedPage = false;
+    }
+
+    /// <summary>Slides one page forward (1) or back (-1), and reports it settled on arrival, like a user's scroll.</summary>
+    private void TurnPage(int direction)
+    {
+        var pageWidth = VirtualView?.PageWidth ?? 0;
+
+        if (direction == 0 || pageWidth <= 0 || VirtualView?.IsScrollEnabled == false
+            || userScrolling || animatingToTarget || pendingJumpX is not null)
+        {
+            return;
+        }
+
+        targetOffsetX = Math.Clamp(targetOffsetX + direction * pageWidth, 0, Math.Max(0, PlatformView.ScrollableWidth));
+        animatingToTarget = true;
+        StartAnimation();
     }
 
     private ScrollViewer? FindVerticalScroller()

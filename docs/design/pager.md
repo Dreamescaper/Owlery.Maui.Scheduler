@@ -49,7 +49,7 @@ promise, is snapped to the nearest one from there. The handler holds the offset 
 asked for as the truth outside a user's scroll, for the reason the next section gives.
 
 A mouse cannot drag a `ScrollViewer`. With a mouse, periods change through the host's navigation
-(`DisplayDate`), a horizontal wheel or a shift-wheel; a touchpad swipes as on a phone, and a touch
+(`DisplayDate`), a horizontal wheel or a shift-wheel, one page per notch; a touchpad swipes one page per swipe, and a touch
 screen should, though none has been tried (§15). A **vertical** wheel over the pages scrolls the hours rather than turning the page: a
 `ScrollViewer` that can only scroll sideways turns a vertical wheel into sideways scrolling, so the
 content panel handles the wheel before the pager sees it and scrolls the vertical scroll view above
@@ -61,6 +61,28 @@ Two Windows-only prototypes put both axes in a single scroller with rails and ho
 points. The `ScrollViewer` version still paged during mostly vertical touchpad input. The newer
 `ScrollView` version could change both offsets in the same gesture. On the tested touchpad,
 combining the two scroll surfaces therefore did not provide reliable axis locking.
+
+The content panel therefore handles **horizontal** wheel input too, so the `ScrollViewer` never
+scrolls on a wheel or a touchpad. Left to it, a touchpad swipe, a stream of small horizontal wheel
+events, went to the next snap point again and again and ran on over several days. Windows reports no
+start or end of a touchpad gesture, only its steps (no `DirectManipulation` events either, on the
+touchpad measured), so the handler infers them:
+
+- A gesture ends after 200ms without an event, or after 80ms when the last step was tiny (10 or
+  less): a swipe's inertia fades to steps of 3 to 7 before it stops.
+- A gesture is locked to the axis it moves along first (20 units in). A vertical gesture scrolls
+  the hours and ignores sideways steps, which is the axis locking the prototypes lacked; a
+  horizontal one ignores vertical steps.
+- A horizontal gesture turns one page once it has moved 60, by an animated scroll to the next page,
+  settled like a user's scroll.
+- Quick swipes in succession reach the handler as a single stream with no pause, Windows
+  accelerating them to steps of thousands. The same gesture may turn another page 400ms after the
+  last one if its current step is still 200 or more; one swipe's inertia has faded below that by
+  then.
+
+Tried and dropped: ending a gesture when the steps grow again or reverse. A swipe ramps up before
+its inertia fades, and often starts with a small step the other way, so both split one swipe into
+several and turned extra pages, once even backwards.
 
 ## Things that were only found by running it
 
