@@ -489,12 +489,11 @@ Where it appears:
 
 | Folded to one line | Expanded |
 |---|---|
-| <img src="images/all-day-collapsed.png" width="400" alt="A busy week with the all-day strip folded to one line: a count of hidden bars beside each day"> | <img src="images/all-day-expanded.png" width="400" alt="The same week with the all-day strip expanded, showing every all-day bar"> |
+| <img src="images/all-day-folded.png" width="400" alt="All-day strip folded to one line: a Recital bar on Friday and Saturday, with +2 on Tuesday and +1 on Wednesday"> | <img src="images/all-day-expanded.png" width="400" alt="The same week with every all-day bar: Conference Tuesday to Wednesday, Workshop Tuesday, and Recital Friday to Saturday"> |
 
-*`AllDayMaxLines = 1` on the left and `IsAllDayExpanded = true` on the right, on a deliberately busy
-week from the sample (500 appointments per month). Folding to one line leaves each day's last line for
-the count of bars it cannot show; expanding gives them their lines back. The chevron in the hour gutter
-toggles the two.*
+*`AllDayMaxLines = 1` on the left, `IsAllDayExpanded = true` on the right, on a small sample week. The
+Friday bar still fits on the one line; Tuesday's and Wednesday's hidden bars are counted instead.
+Expanding gives every bar its line back. The chevron in the hour gutter toggles the two.*
 
 Every surface draws it from the same template as a timed appointment — `AppointmentTemplate`,
 `MonthAppointmentTemplate` or `AgendaAppointmentTemplate` — so branch inside the template on your own
