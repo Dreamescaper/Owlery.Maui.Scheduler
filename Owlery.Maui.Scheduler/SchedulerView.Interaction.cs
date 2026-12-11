@@ -50,6 +50,12 @@ public partial class SchedulerView
         if (e.Touches.Length == 0)
             return;
 
+#if WINDOWS
+        // Moves of a captured drag come from the platform; see OnCapturedPointerMoved.
+        if (surfacePointerCaptured && dragArmed)
+            return;
+#endif
+
         var point = new Point(e.Touches[0].X, e.Touches[0].Y);
         var travelled = Math.Abs(point.X - interactionStart.X) + Math.Abs(point.Y - interactionStart.Y);
 
@@ -78,6 +84,11 @@ public partial class SchedulerView
 
     private void OnSurfaceEndInteraction(object? sender, TouchEventArgs e)
     {
+#if WINDOWS
+        // The pointer leaving the view, not the button being released: the capture carries on the drag.
+        if (surfacePointerCaptured && dragArmed && !e.IsInsideBounds)
+            return;
+#endif
         if (dragArmed)
         {
             CompleteDrag();
@@ -448,8 +459,71 @@ public partial class SchedulerView
             // grid, which reads as the calendar coming apart rather than as an affordance.
             verticalPlatformScroll.Bounces = false;
         }
+#elif WINDOWS
+        // The pointer behind the latest press on the surface, kept so an armed drag can capture it.
+        // Handled presses included: the surface's own handler may mark them handled.
+        if (gridView.Handler?.PlatformView is Microsoft.UI.Xaml.UIElement surface)
+        {
+            surfacePointerPressedHandler ??= (_, e) => surfacePointer = e.Pointer;
+            surfacePointerMovedHandler ??= OnCapturedPointerMoved;
+            surfacePointerReleasedHandler ??= OnCapturedPointerReleased;
+            surfacePointerCaptureLostHandler ??= OnSurfacePointerCaptureLost;
+
+            Subscribe(surface, Microsoft.UI.Xaml.UIElement.PointerPressedEvent, surfacePointerPressedHandler);
+            Subscribe(surface, Microsoft.UI.Xaml.UIElement.PointerMovedEvent, surfacePointerMovedHandler);
+            Subscribe(surface, Microsoft.UI.Xaml.UIElement.PointerReleasedEvent, surfacePointerReleasedHandler);
+            Subscribe(surface, Microsoft.UI.Xaml.UIElement.PointerCaptureLostEvent, surfacePointerCaptureLostHandler);
+        }
+
+        // Handled events included: the surface's own handlers may mark them handled. Removed first so a
+        // control loaded again does not handle every event twice.
+        static void Subscribe(Microsoft.UI.Xaml.UIElement element, Microsoft.UI.Xaml.RoutedEvent routedEvent, Microsoft.UI.Xaml.Input.PointerEventHandler handler)
+        {
+            element.RemoveHandler(routedEvent, handler);
+            element.AddHandler(routedEvent, handler, handledEventsToo: true);
+        }
 #endif
     }
+
+#if WINDOWS
+    // MAUI's Windows GraphicsView ends an interaction as soon as the pointer leaves the view, captured or
+    // not, and the view is clipped to the visible page: a drag taken to the edge to reach the next period
+    // was dropped there, and no further moves arrived. While a drag holds the pointer captured, the drag
+    // is driven from the surface's own pointer events instead, wherever the pointer goes.
+
+    private Point SurfacePoint(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        var position = e.GetCurrentPoint((Microsoft.UI.Xaml.UIElement)sender).Position;
+        return new Point(position.X, position.Y);
+    }
+
+    private void OnCapturedPointerMoved(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        if (surfacePointerCaptured && dragArmed)
+            UpdateDragPosition(SurfacePoint(sender, e));
+    }
+
+    private void OnCapturedPointerReleased(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        // Inside the view MAUI has already ended the drag by now; outside, it no longer reports it.
+        if (surfacePointerCaptured && dragArmed)
+        {
+            lastDragPoint = SurfacePoint(sender, e);
+            CompleteDrag();
+        }
+    }
+
+    private void OnSurfacePointerCaptureLost(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        var wasCaptured = surfacePointerCaptured;
+        surfacePointerCaptured = false;
+
+        // Lost to something else — another window, the system — rather than released by the drag ending:
+        // put the appointment down rather than leave a drag that nothing can finish.
+        if (wasCaptured && dragArmed)
+            CompleteDrag();
+    }
+#endif
 
     /// <summary>
     /// Stops the scroll views from competing with an armed drag.
@@ -475,6 +549,32 @@ public partial class SchedulerView
         // Android ancestors keep intercepting until a descendant opts out for the rest of the gesture.
         if (gridView.Handler?.PlatformView is Android.Views.View platformView)
             platformView.Parent?.RequestDisallowInterceptTouchEvent(!enabled);
+#elif WINDOWS
+        // A ScrollViewer whose scroll mode is off no longer claims a touch for panning, while the
+        // pointer driving the drag keeps arriving at the drawing surface.
+        if (verticalScroll.Handler?.PlatformView is Microsoft.UI.Xaml.Controls.ScrollViewer verticalPlatformScroll)
+        {
+            verticalPlatformScroll.VerticalScrollMode = enabled
+                ? Microsoft.UI.Xaml.Controls.ScrollMode.Enabled
+                : Microsoft.UI.Xaml.Controls.ScrollMode.Disabled;
+        }
+
+        // MAUI's Windows GraphicsView does not capture the pointer and ends the interaction when it
+        // leaves the view, and the view is clipped to the visible page: a drag carried to the edge to
+        // page to the next period was dropped there. Captured, the surface keeps receiving the moves
+        // and the release wherever the pointer goes, as a touch does on the other platforms.
+        if (gridView.Handler?.PlatformView is Microsoft.UI.Xaml.UIElement surface)
+        {
+            if (enabled)
+            {
+                surfacePointerCaptured = false;
+                surface.ReleasePointerCaptures();
+            }
+            else if (surfacePointer is not null)
+            {
+                surfacePointerCaptured = surface.CapturePointer(surfacePointer);
+            }
+        }
 #endif
     }
 

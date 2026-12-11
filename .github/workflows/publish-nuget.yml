@@ -44,18 +44,46 @@ jobs:
           dotnet restore Owlery.Maui.Scheduler.Tests/Owlery.Maui.Scheduler.Tests.csproj
 
       - name: Test
-        run: dotnet test Owlery.Maui.Scheduler.Tests/Owlery.Maui.Scheduler.Tests.csproj --configuration Release
+        run: dotnet test --project Owlery.Maui.Scheduler.Tests/Owlery.Maui.Scheduler.Tests.csproj --configuration Release
 
-      - name: Pack
-        run: dotnet pack Owlery.Maui.Scheduler/Owlery.Maui.Scheduler.csproj --configuration Release --output artifacts
+      - name: Pack with Windows cross-compilation
+        run: >
+          dotnet pack Owlery.Maui.Scheduler/Owlery.Maui.Scheduler.csproj
+          --configuration Release --output artifacts
+          -p:OwleryIncludeWindowsTarget=true -p:EnableWindowsTargeting=true -p:ExpandPriResources=false
+          -p:AppxGeneratePriEnabled=false -p:IncludeProjectPriFile=false
 
-      - name: Report what was packed
-        run: ls -lh artifacts
+      - name: Verify packaged assemblies
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          packages = list(Path("artifacts").glob("*.nupkg"))
+          assert len(packages) == 1, f"Expected one package, got {packages}"
+          with ZipFile(packages[0]) as package:
+              paths = [
+                  path for path in package.namelist()
+                  if path.startswith("lib/") and path.endswith("/Owlery.Maui.Scheduler.dll")
+              ]
+              for path in sorted(paths):
+                  print(path, flush=True)
+                  assert package.getinfo(path).file_size > 0, f"Empty assembly: {path}"
+
+              frameworks = {path.split("/")[1] for path in paths}
+              assert "net10.0" in frameworks
+              for platform in ("android", "ios"):
+                  assert any(tfm.startswith(f"net10.0-{platform}") for tfm in frameworks), platform
+              assert frameworks & {
+                  "net10.0-windows10.0.19041", "net10.0-windows10.0.19041.0"
+              }, "Missing Windows assembly"
+          PY
 
       - uses: actions/upload-artifact@v6
         with:
           name: nupkg
           path: artifacts/*
+          if-no-files-found: error
 
       # Exchanges this run's OIDC token for a short-lived key. It only succeeds for a workflow
       # the Trusted Publishing policy on nuget.org actually names — repository, workflow file
