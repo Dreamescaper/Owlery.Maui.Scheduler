@@ -38,6 +38,10 @@ Namespace: `Owlery.Maui.Scheduler`
 public surface is bindable properties and CLR events. `Owlery.Maui.Scheduler.Sample` is a bare MAUI
 app showing exactly that, with no Blazor involved.
 
+The screenshots below are that sample app on a simulator with its generated playground data. Each
+caption names the property and value being shown; where a caption does not say otherwise, the
+remaining properties are at their defaults.
+
 ## Setup
 
 The control ships one platform handler of its own, and MAUI gives a library no way to register a
@@ -70,7 +74,8 @@ scheduler.AppointmentTapped += (_, e) => OpenDetail(e.Appointment);
 ```
 
 The control fetches nothing itself. It tells you which dates it needs through `VisibleDatesChanged`;
-you assign `ItemsSource`.
+you assign `ItemsSource`. [`getting-started.md`](getting-started.md) builds the same page step by step,
+including a minimal appointment template.
 
 ---
 
@@ -89,6 +94,12 @@ Every property below is backed by a `BindableProperty` named `<PropertyName>Prop
 ```csharp
 public enum SchedulerViewMode { Timeline, Month, Agenda }
 ```
+
+| Timeline | Month | Agenda |
+|---|---|---|
+| <img src="images/timeline-week.png" width="270" alt="Timeline: seven day columns with appointments placed by time, and all-day bars in a strip under the day headers"> | <img src="images/month.png" width="270" alt="Month: a six-row calendar grid with appointment chips, all-day bars and a +2 more marker"> | <img src="images/agenda.png" width="270" alt="Agenda: a vertical list grouped by day, with all-day and timed rows"> |
+
+*The three surfaces on the sample data: a week in `Timeline`, a month, and a run of days in `Agenda`.*
 
 The three are different surfaces rather than settings of one, so a fair amount does not carry over.
 In `Month`:
@@ -192,6 +203,14 @@ In `Agenda`:
 | `TimeFormat` | `string` | `"HH:mm"` | Format string for hour-gutter labels and the drag time indicator. |
 | `TimeZone` | `TimeZoneInfo` | `TimeZoneInfo.Local` | The zone the calendar is displayed in: the axis appointments are placed on, and the clock behind *today* and the current-time line. It does not decide what your data means — see [`ISchedulerAppointment`](#ischedulerappointment). |
 
+| `VisibleDays = 3` | `VisibleDays = 1` |
+|---|---|
+| <img src="images/timeline-three-days.png" width="400" alt="Three day columns starting on 9 December, with all-day bars cut at both page edges"> | <img src="images/timeline-day.png" width="400" alt="One day column for 11 December, with the whole current-day column shaded and non-working hours showing through"> |
+
+*Fewer days divide the width between them, so the columns get wider; a shorter page starts on
+`DisplayDate` rather than `FirstDayOfWeek`. Each page cuts an all-day bar at its edges and flags the
+continuation with `«` and `»`.*
+
 Appointments falling outside `StartHour`–`EndHour` are clipped to the visible window; a timed
 appointment running past midnight is clipped to its own day. All-day appointments are not on the hour
 grid at all — see [All-day appointments](#all-day-appointments).
@@ -217,7 +236,8 @@ constructor or as properties. Its endpoints take the same invariant `HH:mm` text
 
 On a working current day, non-working-hour bands are painted over the current-day background so both
 states remain visible. A current non-working day keeps the current-day background. Overnight working
-intervals and date-specific exceptions are not modelled.
+intervals and date-specific exceptions are not modelled. The dark-theme screenshot under
+[Appearance and state](#appearance-and-state) shows both shadings with the bands clearly visible.
 
 The whole group is settable from XAML. The endpoints take invariant `HH:mm` text, so a page reads the
 same on every device regardless of the phone's locale:
@@ -361,6 +381,12 @@ custom selection template keep ownership of their own colours:
 Changing an appearance property updates native chrome and redraws the canvas. It does not rebuild or
 rebind appointment views.
 
+<img src="images/dark-theme.png" width="600" alt="The same week with a dark theme: dark grid, light text, magenta current-day column, and visibly darker bands outside working hours">
+
+*The dark theme above is nothing but the colour properties — the same setters as the `Style` example —
+with `ShowNonWorkingHoursShading` and `ShowNonWorkingDaysShading` on. The bands outside 09:00–17:00 and
+the weekend are darker than the grid; appointment boxes keep the colours their template gives them.*
+
 ### Events
 
 | Event | Argument type | Raised when |
@@ -460,6 +486,14 @@ Where it appears:
 | `Timeline` | A bar in a strip beneath the day headers, spanning the columns it covers, cut at the page's edges. The strip stays above the hours and takes no space when the page has no all-day appointments. While collapsed it shows up to `AllDayMaxLines` lines, using the last line for `+N` wherever bars are hidden. While expanded it can take the entire area below the day headers. Rows that extend past the calendar's lower edge are clipped. The expanded strip has no `+N` count or vertical scrolling. During a swipe it grows or shrinks in step with the pages. |
 | `Month` | A bar across its days, above that day's timed appointments, carried on into the next row when it crosses a week. Timed chips follow on below the day's lowest bar; a cell that cannot show everything gives its last line to `MonthOverflowFormat` as usual, counting hidden bars with hidden chips. |
 | `Agenda` | A row on **every** day it covers, ahead of that day's timed rows. Month and week headings count it once. |
+
+| Folded to one line | Expanded |
+|---|---|
+| <img src="images/all-day-folded.png" width="400" alt="All-day strip folded to one line: a Recital bar on Friday and Saturday, with +2 on Tuesday and +1 on Wednesday"> | <img src="images/all-day-expanded.png" width="400" alt="The same week with every all-day bar: Conference Tuesday to Wednesday, Workshop Tuesday, and Recital Friday to Saturday"> |
+
+*`AllDayMaxLines = 1` on the left, `IsAllDayExpanded = true` on the right, on a small sample week. The
+Friday bar still fits on the one line; Tuesday's and Wednesday's hidden bars are counted instead.
+Expanding gives every bar its line back. The chevron in the hour gutter toggles the two.*
 
 Every surface draws it from the same template as a timed appointment — `AppointmentTemplate`,
 `MonthAppointmentTemplate` or `AgendaAppointmentTemplate` — so branch inside the template on your own
