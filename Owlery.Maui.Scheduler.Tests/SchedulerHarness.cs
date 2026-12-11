@@ -614,7 +614,7 @@ internal sealed class SchedulerHarness
     /// <summary>Taps the chevron beside the strip.</summary>
     public void TapAllDayChevron() => SendTap(AllDayChevron, new Point(10, 10));
 
-    public BoxView AllDayGutter => Descendants(Scheduler).OfType<BoxView>()
+    public ContentView AllDayGutter => Descendants(Scheduler).OfType<ContentView>()
         .Single(view => view.AutomationId == SchedulerView.AllDayGutterAutomationId);
 
     /// <summary>Taps the gutter beside the strip, relative to the top of the strip.</summary>

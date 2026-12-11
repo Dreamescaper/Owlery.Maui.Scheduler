@@ -232,7 +232,8 @@ line of that contribution and stops at the top of the strip. Its hit target is t
 it fades or until its page becomes current. The day header is a fallback for a short viewport or
 narrow gutter. A separate touch target spans the gutter alongside the current strip so a tap can
 toggle it at a fixed position. Its layout follows the strip's reach while its hit test uses the
-height currently shown. The chevron supplies the accessible action. The expansion state belongs
+height currently shown. It is a transparent `ContentView` rather than a `BoxView`: on Android a
+`BoxView` whose colour is transparent or unset paints black. The chevron supplies the accessible action. The expansion state belongs
 to the control.
 
 Folding and unfolding reuse the three-height layout and scroll compensation from paging. The
