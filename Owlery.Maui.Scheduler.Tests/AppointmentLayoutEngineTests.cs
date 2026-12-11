@@ -161,4 +161,16 @@ public class AppointmentLayoutEngineTests
             Is.EqualTo(forwards.Select(p => ((TestAppointment)p.Appointment).Subject)));
         Assert.That(forwards.Select(p => ((TestAppointment)p.Appointment).Subject), Is.EqualTo(new[] { "a", "b", "c", "d" }));
     }
+
+    [Test]
+    public void All_day_appointments_are_left_off_the_hour_grid()
+    {
+        // They go to the strip above it. Read as a timed appointment, one from midnight to midnight
+        // would start before the window and be dropped — or, worse, clipped to fill a whole column.
+        var result = Layout(
+            TestAppointment.AllDay(Day(2), 1, "all-day"),
+            TestAppointment.At(Day(2), "10:00", 1, "timed"));
+
+        Assert.That(result.Select(p => p.Appointment.Subject), Is.EqualTo(new[] { "timed" }));
+    }
 }

@@ -549,7 +549,7 @@ unknown; and a physical device.
 ## Windows, in a host app on Windows 11
 
 The Windows handler and the pointer capture ([sections 19](pager.md) and [11](interaction.md)) were
-developed and checked in a host app — the sample has no Windows target — on Windows 11, Debug, with a
+developed and checked in a host app on Windows 11, Debug, with a
 mouse and a touchpad, at 100% and 150% display scale. Each defect recorded in section 19 under Windows
 was seen first and then seen gone: a navigation slide that froze the pager (the animation cancelling
 its jump), a slide to the previous period that never jumped (the last page out of reach), and a page
@@ -560,5 +560,62 @@ scrolled the hours; a drag with the mouse, held at the edge, paged through perio
 it was released, including outside the control; and the timeline, month and agenda each painted their
 background.
 
-Not covered: a touch screen and a pen, the sample app, a Release or trimmed build, and a package
+Not covered: a touch screen and a pen, a Release or trimmed build, and a package
 restored from nuget.org (see `AGENTS.md`: the package as published today carries no Windows build).
+
+### Mouse wheel in the Windows sample
+
+With the sample's original unpackaged startup, vertical wheel input never reached the pager's
+`PointerWheelChanged` handler. The sample's application manifest now opts into per-monitor DPI
+awareness, as the MAUI Windows template does. With that manifest, WinUI delivers the event and the
+existing pager handler forwards it to the vertical timeline scroll view.
+
+To check the regression on Windows, open a day from the week header and wheel up and down with
+the pointer over the hour grid. Earlier and later hours should come into view while the selected
+day, its header, and any all-day appointments stay in place. This was verified in the Windows
+Debug sample on December 9, 2026, using injected mouse-wheel input.
+
+### All-day strip on iOS (§23)
+
+Checked on an iPhone 17 Pro simulator, iOS 26.5, with the sample's generated data at 100 a month. A
+week with two all-day appointments — Monday to Wednesday and Friday to Saturday — drew one line of
+strip beneath the day headers, each bar spanning exactly its columns, the time-zone label still level
+with the day headers rather than sinking beside the strip, and the rule beneath the strip drawn. The
+hours start below it and scroll under it.
+
+Swiping a one-day view across the strip opening and closing, with real touches from `axe swipe` and
+recorded with `axe record-video` at 30 fps: the strip opened on settling onto a day with an all-day
+appointment and closed on settling onto one without, and in every frame the gutter's hour labels stayed
+at the same height on screen — the scroll and the header's new height landed in the same frame both
+ways. A day beside an all-day one showed no strip. With the height blended by swipe progress, a slow
+swipe onto a day with an all-day appointment showed the strip growing in step with the page, the hour
+labels still fixed. `xcrun simctl io recordVideo` is no use for this:
+it writes a frame only when the screen changes, and loses the last ones when stopped.
+
+Expansion and collapse were verified on the same simulator with the sample's generated data at
+2,500 appointments per month. An AXe tap on `+N` expanded a three-line strip to 13 lines, and a tap on
+the gutter chevron collapsed it again. The hour labels shared the same positions in the three
+settled states. The first build's large expansion lost part of the compensated scroll because the
+native scroll view still clamped against its previous viewport. While it catches up, the strip
+temporarily translates the hour grid by the amount still owed and retries the offset after layout.
+Both transitions were recorded.
+
+The height cap and lower chevron were checked on the same simulator with 35 overlapping all-day
+events seeded for the recording. In the collapsed strip the chevron was in line with the `+N` counts.
+An AXe tap on `+33` filled the calendar below the day headers and clipped the remaining bars. The
+chevron's native hit area stayed above the sample's footer. Tapping it restored the hour grid and its
+previous position. Two AXe taps beside the first line of the strip, both at (26, 212), expanded and
+collapsed it while the chevron moved between the third row and the lower edge of the calendar.
+In a recording of a slow swipe to a week without all-day events, the chevron rose, stopped below
+the time-zone label and faded out. On the return swipe, the chevron appeared while both weeks were
+still visible and moved with the strip as the busy week settled.
+
+On the Medium_Phone Android emulator (API 37), the same 35-event fixture was verified with real
+`adb shell input` gestures. A bar raised `AppointmentTapped`. Two taps at the same gutter
+coordinate expanded and collapsed the strip. Tapping `+33` filled the area below the day headers,
+and tapping the lower chevron restored the hour grid. Recorded swipes to a week without all-day
+events and back showed the chevron fading out and in while the pages were still moving.
+
+**Not yet checked on a device:** closing the strip while scrolled to the top of the day, a navigation
+slide onto a week with more all-day lines, and Android rendering of all-day entries in month and
+agenda views. The headless suite covers their layout and reconciliation.

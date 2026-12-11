@@ -75,7 +75,11 @@ internal sealed record AgendaPageLayout(IReadOnlyList<AgendaRow> Rows, double Co
 /// Carries the row rather than a copy of its position, so a placement that is already on screen
 /// follows a height correction without being laid out again.
 /// </remarks>
-internal sealed record AgendaPlacement(ISchedulerAppointment Appointment, AgendaRow Row) : IAppointmentPlacement;
+internal sealed record AgendaPlacement(ISchedulerAppointment Appointment, AgendaRow Row) : IAppointmentPlacement
+{
+    /// <summary>A multi-day all-day appointment has a row on each of its days, so the day is part of it.</summary>
+    public object Identity => Appointment.IsAllDay ? (Appointment.Key, Row.Date) : Appointment.Key;
+}
 
 /// <summary>A heading to draw, and where.</summary>
 /// <remarks>
@@ -261,30 +265,46 @@ internal static class AgendaLayoutEngine
         return low;
     }
 
+    /// <summary>How many different appointments a run of days holds.</summary>
+    /// <remarks>
+    /// Distinct rather than summed: an all-day appointment has a row on every day it covers, and a
+    /// three-day holiday is one appointment in the week heading, not three.
+    /// </remarks>
     private static int CountAppointments(
         IReadOnlyDictionary<DateOnly, List<ISchedulerAppointment>> byDay,
         DateOnly from,
         DateOnly to)
     {
         var count = 0;
+        HashSet<object>? spanning = null;
 
         for (var date = from; date <= to; date = date.AddDays(1))
         {
-            if (byDay.TryGetValue(date, out var appointments))
-                count += appointments.Count;
+            if (!byDay.TryGetValue(date, out var appointments))
+                continue;
+
+            foreach (var appointment in appointments)
+            {
+                // Only an all-day appointment can be on more than one day, so only those need
+                // remembering — the common case counts without allocating anything.
+                if (!appointment.IsAllDay || (spanning ??= []).Add(appointment.Key))
+                    count++;
+            }
         }
 
         return count;
     }
 
     /// <summary>
-    /// Groups appointments by the day they start on, dropping anything outside the range.
+    /// Groups appointments by day, dropping anything outside the range.
     /// </summary>
     /// <remarks>
-    /// Ordered the same way the month engine orders a cell — by start, then longest first — and the
+    /// A timed appointment belongs to the day it starts on, even one running past midnight. An
+    /// all-day appointment belongs to every day it covers, and comes before that day's timed ones —
+    /// earliest first, then longest, the order the month packs its bars in. Timed appointments are
+    /// ordered the way the month engine orders a cell — by start, then longest first — and the
     /// stability of that sort is load-bearing for the same reason: a row's index in the day is its
-    /// position on screen. An appointment spanning midnight belongs to the day it starts on; the
-    /// control does not draw multi-day spans on any surface.
+    /// position on screen.
     /// </remarks>
     private static Dictionary<DateOnly, List<ISchedulerAppointment>> BucketByDay(
         IEnumerable<ISchedulerAppointment> items,
@@ -297,14 +317,34 @@ internal static class AgendaLayoutEngine
 
         foreach (var item in items)
         {
-            var start = item.StartIn(view);
-            var date = DateOnly.FromDateTime(start);
+            if (item.IsAllDay)
+            {
+                var (first, last) = AppointmentTime.DaysOf(item);
 
-            if (date < rangeStart || date > rangeEnd)
+                if (last < rangeStart || first > rangeEnd)
+                    continue;
+
+                for (var date = first < rangeStart ? rangeStart : first; date <= last && date <= rangeEnd; date = date.AddDays(1))
+                {
+                    if (!byDay.TryGetValue(date, out var covered))
+                        byDay[date] = covered = [];
+
+                    covered.Add(item);
+                }
+
+                // Read as dates, so they sort with the timed ones by the midnight that opens them.
+                resolved[item] = (first.ToDateTime(TimeOnly.MinValue), last.ToDateTime(TimeOnly.MinValue));
+                continue;
+            }
+
+            var start = item.StartIn(view);
+            var startDate = DateOnly.FromDateTime(start);
+
+            if (startDate < rangeStart || startDate > rangeEnd)
                 continue;
 
-            if (!byDay.TryGetValue(date, out var day))
-                byDay[date] = day = [];
+            if (!byDay.TryGetValue(startDate, out var day))
+                byDay[startDate] = day = [];
 
             day.Add(item);
             resolved[item] = (start, item.EndIn(view));
@@ -316,7 +356,8 @@ internal static class AgendaLayoutEngine
         foreach (var date in byDay.Keys.ToList())
         {
             byDay[date] = [.. byDay[date]
-                .OrderBy(a => resolved[a].Start)
+                .OrderByDescending(a => a.IsAllDay)
+                .ThenBy(a => resolved[a].Start)
                 .ThenByDescending(a => resolved[a].End - resolved[a].Start)];
         }
 

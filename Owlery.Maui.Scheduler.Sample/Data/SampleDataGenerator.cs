@@ -20,6 +20,11 @@ public static class SampleDataGenerator
 
     private static readonly int[] Durations = [15, 30, 30, 45, 60, 60, 90, 120];
 
+    private static readonly string[] AllDaySubjects =
+    [
+        "Holiday", "Exam week", "Recital", "Workshop", "Term break", "Open day"
+    ];
+
     /// <summary>
     /// Spreads <paramref name="count"/> appointments over one calendar month, clustered into normal
     /// teaching hours so overlaps happen naturally.
@@ -58,6 +63,26 @@ public static class SampleDataGenerator
                 person,
                 Palette: Math.Abs(id % SamplePalette.Count),
                 IsLocked: random.Next(10) == 0));
+        }
+
+        // A few all-day items on top, one to four days long, so the timeline's strip, the month's bars
+        // and the agenda's repeated rows all have something to show. Proportionate to the count, so
+        // a quiet calendar stays quiet and a busy one exercises the strip's overflow.
+        var allDayCount = count == 0 ? 0 : Math.Max(2, count / 25);
+
+        for (var index = 0; index < allDayCount; index++)
+        {
+            var first = monthStart.AddDays(random.Next(days)).ToDateTime(TimeOnly.MinValue);
+            var id = checked(monthOrdinal * 10_000 + count + index);
+
+            appointments.Add(new SampleAppointment(
+                id,
+                asUtc ? DateTime.SpecifyKind(first, DateTimeKind.Utc) : first,
+                TimeSpan.FromDays(1 + random.Next(4)),
+                AllDaySubjects[random.Next(AllDaySubjects.Length)],
+                People[random.Next(People.Length)],
+                Palette: Math.Abs(id % SamplePalette.Count),
+                IsLocked: false) { IsAllDay = true });
         }
 
         appointments.Sort(static (a, b) => a.Start.CompareTo(b.Start));

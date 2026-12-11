@@ -58,7 +58,9 @@ ends up bound to a *different* appointment than it had. A refresh returning byte
 repainted every appointment on screen — visible as a flash across the whole week.
 
 It now reconciles by identity instead. Each week indexes the views it already has by the `Key` of the
-appointment they are showing, and every appointment in the new layout reclaims its own view. An
+appointment they are showing, and every appointment in the new layout reclaims its own view. (Strictly,
+by the identity of the placement — the key plus where the piece sits, for an all-day appointment drawn
+in several pieces on one page; [section 23](data-and-layout.md).) An
 unchanged reload rebinds each view to an equivalent item in the same place — identical output, nothing
 visibly happens — and only a genuine surplus or shortfall touches the pool. Bounds are written only
 when they actually differ, since an unchanged write still costs a layout pass.

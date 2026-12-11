@@ -23,7 +23,7 @@
 | Project | |
 |---|---|
 | `Owlery.Maui.Scheduler` | The control. `net10.0`, `net10.0-android`, `net10.0-ios`, and `net10.0-windows10.0.19041.0` on a Windows host. |
-| `Owlery.Maui.Scheduler.Sample` | A bare MAUI playground — no Blazor, no XAML — for iOS and Android. |
+| `Owlery.Maui.Scheduler.Sample` | A bare MAUI playground with a C# UI and no Blazor for iOS, Android, and Windows. |
 | `Owlery.Maui.Scheduler.Tests` | Headless NUnit tests on `net10.0` — no simulator, no device. |
 
 ## Code Style
@@ -51,8 +51,9 @@
 
 ## Conventions
 
-- A host's `DateTime` is interpreted in exactly one place, `AppointmentTime.In`. Outbound values the
-  control reports are `SchedulerMoment` — wall-clock plus zone — never a bare `DateTime`.
+- A host's `DateTime` is interpreted in exactly one type, `AppointmentTime`: `In` for timed values,
+  `DaysOf` for all-day ones, which are dates and are never converted. Outbound values the control
+  reports are `SchedulerMoment` — wall-clock plus zone — never a bare `DateTime`.
 - Logic that is arithmetic rather than view manipulation belongs in `Internal/` as an ordinary type,
   so it is unit-testable without the MAUI test host.
 - Add a test with any behaviour change, and mutation-check any test written for a performance fix:

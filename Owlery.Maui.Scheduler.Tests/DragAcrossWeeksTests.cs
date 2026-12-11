@@ -74,6 +74,43 @@ public class DragAcrossWeeksTests
     }
 
     [Test]
+    public void A_strip_opening_while_paging_leaves_the_drop_under_the_finger()
+    {
+        // Nothing all-day this week; next week has some, so paging into it opens the strip. The
+        // timeline scrolls by the strip's height as the body shrinks, the hours stay put on screen,
+        // and the finger that has not moved is still over the time it was holding.
+        var nextWeek = Monday.AddDays(7);
+        var harness = new SchedulerHarness(
+            Monday,
+            [Wednesday10(), .. Enumerable.Range(0, 3).Select(n => TestAppointment.AllDay(nextWeek, 1, $"all-day {n}"))]);
+        harness.OpenAt(new TimeOnly(9, 0));
+        harness.Scheduler.AllowDragAcrossPeriods = true;
+
+        var grab = harness.PointAt(CentreSlot, 2, TimeSpan.Parse("10:30"));
+        harness.BeginDrag(grab);
+        var edge = harness.TrailingEdge(grab.Y);
+        harness.DragTo(edge);
+        var header = harness.HeaderStripHeight;
+        var scroll = harness.TimelineScrollY;
+
+        harness.FireEdgePagingTimer();
+        harness.Relayout();
+        var strip = harness.HeaderStripHeight - header;
+
+        // Where the platform now reports the same finger: the body moved down by the strip and
+        // scrolled by as much, so the two cancel.
+        var finger = new Point(edge.X, edge.Y - strip + (harness.TimelineScrollY - scroll));
+        harness.Release(finger);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(strip, Is.GreaterThan(0));
+            Assert.That(harness.TimelineScrollY - scroll, Is.EqualTo(strip).Within(0.5));
+            Assert.That(harness.Drops[0].DropStart.WallClock, Is.EqualTo(Monday.AddDays(13).AddHours(10)));
+        });
+    }
+
+    [Test]
     public void Moving_away_from_the_edge_stops_the_paging()
     {
         var (harness, grab) = DragInProgress();

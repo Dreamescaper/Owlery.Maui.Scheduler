@@ -146,6 +146,36 @@ public interface ISchedulerAppointment
     /// </para>
     /// </remarks>
     TimeZoneInfo? TimeZone => null;
+
+    /// <summary>
+    /// Whether this appointment occupies whole days rather than a span of time. <c>false</c> — the
+    /// default — for an ordinary timed appointment.
+    /// </summary>
+    /// <remarks>
+    /// An all-day appointment is a run of calendar dates, not an instant, so <see cref="Start"/> and
+    /// <see cref="End"/> are read as dates: their <see cref="DateTimeKind"/> and
+    /// <see cref="TimeZone"/> are <b>ignored</b>, and it is never converted into
+    /// <see cref="SchedulerView.TimeZone"/>. Time of day is ignored too, except that an
+    /// <see cref="End"/> of exactly midnight is exclusive, below. A birthday on the 7th is on the 7th for
+    /// every viewer — converting it as an instant would move it across midnight for some of them.
+    /// <para>
+    /// The first day is the date of <see cref="Start"/>. <see cref="End"/> is exclusive at midnight
+    /// and inclusive otherwise, so both common shapes mean what they say: the 24th 00:00 to the 27th
+    /// 00:00 is the 24th, 25th and 26th, and so is the 24th 00:00 to the 26th 23:59. An end on or
+    /// before the start is one day.
+    /// </para>
+    /// <para>
+    /// A timeline shows it in a strip beneath the day headers, spanning the columns it covers, rather
+    /// than on the hour grid. A month draws it as a bar across its days, ahead of each day's timed
+    /// appointments, and an agenda lists it first on every day it covers. It can be tapped but not
+    /// dragged.
+    /// </para>
+    /// <para>
+    /// A default interface member, like <see cref="TimeZone"/>: existing implementations keep
+    /// compiling and opt in by declaring it.
+    /// </para>
+    /// </remarks>
+    bool IsAllDay => false;
 }
 
 /// <summary>

@@ -14,7 +14,8 @@ comfortably tapped.
 **APT-3** An appointment that starts before the day window opens, or ends after it closes, is trimmed
 to the visible hours. Its remaining portion stays in the correct position.
 
-**APT-4** An appointment continuing past midnight is shown only on the day it starts.
+**APT-4** A timed appointment continuing past midnight is shown only on the day it starts. Only
+all-day appointments span days (APT-17 onwards).
 
 **APT-5** Appointments outside the visible week are not drawn.
 
@@ -49,6 +50,55 @@ them.
 losing their scroll position or the calendar flickering.
 
 **APT-13** Appointments are drawn above the grid and below anything being dragged.
+
+## All-day appointments
+
+**APT-17** The host can mark an appointment as all-day. It then covers whole calendar dates rather
+than a span of time, and is never drawn on the hour grid.
+
+**APT-18** An all-day appointment's dates are the dates the host gave, for every viewer. They are not
+moved by the calendar's time zone, the appointment's own zone, or how the host's values are stamped:
+a birthday on the 7th is on the 7th everywhere.
+
+**APT-19** An all-day appointment ending at midnight ends the day before; one ending at any other time
+includes the day it ends on. One whose end is not after its start covers its start day alone.
+
+**APT-20** On the timeline, all-day appointments sit in a strip beneath the day headers, each one a
+single bar across every visible day it covers, cut at the edges of the visible days. The strip stays
+in place while the hours scroll beneath it.
+
+**APT-21** Bars that share a day are stacked rather than overlapped: earliest first, then longest,
+otherwise in the host's order, each on the highest line free across all of its days. A bar keeps one
+line along its whole length.
+
+**APT-22** The strip is only as tall as the days on screen need, and takes no space at all when none
+of them has anything all-day; days off screen, including the ones a swipe would bring in, do not
+count at rest. During a swipe or navigation slide its height moves from one page's to the other's in
+step with the pages, so it has arrived when the slide settles. Throughout, the hours stay where they
+were on screen: the strip covers the top of them rather than pushing them down. The one exception is
+a strip closing while the timeline is scrolled to within its height of the top of the day, where the
+hours move down by the difference. A drag in progress keeps tracking the time under the finger.
+
+**APT-23** The strip starts collapsed and shows up to three lines by default. The host can change
+that limit. A day with more than fits gives its last line to a count of what is hidden. A bar that
+does not fit on all its days is counted on each of them so that it never appears to end early.
+
+**APT-23a** Tapping the count expands the strip. It can take the entire area below the day
+headers. Any part beyond the bottom of the calendar is clipped, without vertical scrolling or a
+hidden-appointment count. On pages that can overflow when collapsed, tapping the chevron or anywhere
+in the gutter beside the visible strip toggles it. The chevron sits beside the last line when
+collapsed and at the bottom of the visible strip when expanded. During swipes between pages with
+and without overflow, it fades in or out below the day header. In a short viewport or narrow gutter,
+the chevron sits in the day header so the strip can still be collapsed. The expanded state remains
+selected through navigation, including pages with a short or empty strip. The host can also read or
+set that state.
+
+**APT-24** All-day appointments are drawn from the same template as timed ones, which can tell them
+apart.
+
+**APT-24a** A bar cut at the edge of a page or of a month's week row tells its template which ends
+were cut, so an appointment that runs on past the days in view can be drawn differently from one
+that ends there.
 
 ## Reacting to changes
 

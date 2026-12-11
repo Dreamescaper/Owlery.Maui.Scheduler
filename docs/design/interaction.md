@@ -134,6 +134,12 @@ pager is doing — and freezing it meant the appointment sat still for the lengt
 calendar moved underneath, which looks like the drag has been dropped. So the two are separated: the
 view keeps tracking the finger throughout, and only the target and its gutter label wait.
 
+A drag can therefore end without a target at all: one released mid-slide before any was resolved, or
+one during which the pager never came to rest on the centre page. Only a target resolved during the
+drag is reported (DND-47), read from `lastDropTarget`, which picking up clears. `dragDropStart` alone
+was not enough: it is never cleared, so such a drop reported the previous drag's time, or
+`0001-01-01 00:00` on the first drag, and the host saved it.
+
 Because only one appointment can be dragged at a time, the overlay keeps a single view built from
 `AppointmentTemplate` and rebinds it, rather than renting from the pool — the pool's views all belong
 to the surface, and nothing is ever reparented.
