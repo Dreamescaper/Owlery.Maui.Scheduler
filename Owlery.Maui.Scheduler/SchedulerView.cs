@@ -115,7 +115,7 @@ public partial class SchedulerView : ContentView
     private readonly AllDayStripDrawable allDayDrawable;
     private readonly GraphicsView allDayView;
 
-    private readonly BoxView allDayGutter;
+    private readonly ContentView allDayGutter;
 
     /// <summary>Folds and unfolds the strip at its lower edge, above the hour gutter.</summary>
     private readonly GraphicsView allDayChevron;
@@ -482,10 +482,12 @@ public partial class SchedulerView : ContentView
         // A tap on a bar is resolved by OnHeaderTapped, by arithmetic, like the rest of the strip.
         allDayPool = new AppointmentViewPool(headerSurface) { ViewCreated = view => view.InputTransparent = true };
 
-        allDayGutter = new BoxView
+        // A transparent ContentView, not a BoxView: on Android a BoxView paints black when its colour is
+        // transparent or unset.
+        allDayGutter = new ContentView
         {
             AutomationId = AllDayGutterAutomationId,
-            Color = Colors.Transparent,
+            BackgroundColor = Colors.Transparent,
             IsVisible = false,
             VerticalOptions = LayoutOptions.Start,
             HeightRequest = 0
