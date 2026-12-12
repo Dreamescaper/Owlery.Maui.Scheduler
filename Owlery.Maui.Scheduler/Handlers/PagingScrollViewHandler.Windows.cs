@@ -87,7 +87,7 @@ internal partial class PagingScrollViewHandler : ViewHandler<PagingScrollView, S
         if (contentHost is not null)
         {
             contentHost.SizeChanged += OnLayoutChanged;
-            contentHost.AddHandler(UIElement.PointerWheelChangedEvent, wheelHandler ??= OnContentWheelChanged, handledEventsToo: true);
+            contentHost.AddHandler(UIElement.PointerWheelChangedEvent, wheelHandler ??= WeakWheelHandler(), handledEventsToo: true);
         }
 
         VirtualView.ScrollToRequested += OnScrollToRequested;
@@ -114,12 +114,31 @@ internal partial class PagingScrollViewHandler : ViewHandler<PagingScrollView, S
 
         VirtualView.ScrollToRequested -= OnScrollToRequested;
         CancelJumpTimeout();
+        jumpTimeout = null;
         pendingJumpX = null;
 
         base.DisconnectHandler(platformView);
     }
 
     private PointerEventHandler? wheelHandler;
+
+    /// <summary>
+    /// The content's wheel handler, reaching this handler through a weak reference.
+    /// </summary>
+    /// <remarks>
+    /// A delegate given to WinUI's <c>AddHandler</c> was measured still held after <c>RemoveHandler</c>.
+    /// Pointing at this handler, it kept the handler, the content and the whole scheduler with the
+    /// host's appointments alive after the page was closed. Only the small forwarder is kept now.
+    /// </remarks>
+    private PointerEventHandler WeakWheelHandler()
+    {
+        var self = new WeakReference<PagingScrollViewHandler>(this);
+        return (sender, e) =>
+        {
+            if (self.TryGetTarget(out var handler))
+                handler.OnContentWheelChanged(sender, e);
+        };
+    }
 
     /// <summary>The axis a wheel gesture was locked to, once it moved far enough to tell.</summary>
     private enum WheelAxis { None, Vertical, Horizontal }
@@ -340,24 +359,37 @@ internal partial class PagingScrollViewHandler : ViewHandler<PagingScrollView, S
         jumpTimeout.Start();
     }
 
+    /// <remarks>
+    /// The tick reaches this handler through a weak reference: the native timer holds its tick
+    /// delegate, and this handler holds the timer, a cycle through native code that the garbage
+    /// collector cannot see. Pointing at this handler, it kept the whole scheduler alive after its page
+    /// was closed (measured).
+    /// </remarks>
     private DispatcherQueueTimer CreateJumpTimeout()
     {
         var timer = PlatformView.DispatcherQueue.CreateTimer();
         timer.Interval = TimeSpan.FromMilliseconds(100);
         timer.IsRepeating = false;
+        var self = new WeakReference<PagingScrollViewHandler>(this);
         timer.Tick += (_, _) =>
         {
-            if (pendingJumpX is null)
-                return;
-
-            CompleteJump();
-
-            // Given up on, the jump may still have landed elsewhere (see OnViewChanged): the control's page
-            // is the target, so the viewer is put back on it rather than left showing another page
-            if (!userScrolling && !animatingToTarget && !AtTarget)
-                ApplyTarget(animated: false);
+            if (self.TryGetTarget(out var handler))
+                handler.OnJumpTimeout();
         };
         return timer;
+    }
+
+    private void OnJumpTimeout()
+    {
+        if (pendingJumpX is null)
+            return;
+
+        CompleteJump();
+
+        // Given up on, the jump may still have landed elsewhere (see OnViewChanged): the control's page
+        // is the target, so the viewer is put back on it rather than left showing another page
+        if (!userScrolling && !animatingToTarget && !AtTarget)
+            ApplyTarget(animated: false);
     }
 
     /// <summary>Times a jump that landed on the wrong offset has been asked for again.</summary>

@@ -464,10 +464,14 @@ public partial class SchedulerView
         // Handled presses included: the surface's own handler may mark them handled.
         if (gridView.Handler?.PlatformView is Microsoft.UI.Xaml.UIElement surface)
         {
-            surfacePointerPressedHandler ??= (_, e) => surfacePointer = e.Pointer;
-            surfacePointerMovedHandler ??= OnCapturedPointerMoved;
-            surfacePointerReleasedHandler ??= OnCapturedPointerReleased;
-            surfacePointerCaptureLostHandler ??= OnSurfacePointerCaptureLost;
+            if (!ReferenceEquals(surface, pointerSurface))
+                ReleasePlatformScrolling();
+            pointerSurface = surface;
+
+            surfacePointerPressedHandler ??= WeakSurfaceHandler(static (view, _, e) => view.surfacePointer = e.Pointer);
+            surfacePointerMovedHandler ??= WeakSurfaceHandler(static (view, sender, e) => view.OnCapturedPointerMoved(sender, e));
+            surfacePointerReleasedHandler ??= WeakSurfaceHandler(static (view, sender, e) => view.OnCapturedPointerReleased(sender, e));
+            surfacePointerCaptureLostHandler ??= WeakSurfaceHandler(static (view, sender, e) => view.OnSurfacePointerCaptureLost(sender, e));
 
             Subscribe(surface, Microsoft.UI.Xaml.UIElement.PointerPressedEvent, surfacePointerPressedHandler);
             Subscribe(surface, Microsoft.UI.Xaml.UIElement.PointerMovedEvent, surfacePointerMovedHandler);
@@ -484,6 +488,58 @@ public partial class SchedulerView
         }
 #endif
     }
+
+    /// <summary>
+    /// Undoes <see cref="ConfigurePlatformScrolling"/> when the view is unloaded.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="ConfigurePlatformScrolling"/> adds the handlers again on the next load. Removing them
+    /// is not enough on its own to free the view, see <see cref="WeakSurfaceHandler"/>.
+    /// </remarks>
+    private void ReleasePlatformScrolling()
+    {
+#if WINDOWS
+        if (pointerSurface is not null)
+        {
+            Unsubscribe(pointerSurface, Microsoft.UI.Xaml.UIElement.PointerPressedEvent, surfacePointerPressedHandler);
+            Unsubscribe(pointerSurface, Microsoft.UI.Xaml.UIElement.PointerMovedEvent, surfacePointerMovedHandler);
+            Unsubscribe(pointerSurface, Microsoft.UI.Xaml.UIElement.PointerReleasedEvent, surfacePointerReleasedHandler);
+            Unsubscribe(pointerSurface, Microsoft.UI.Xaml.UIElement.PointerCaptureLostEvent, surfacePointerCaptureLostHandler);
+            pointerSurface = null;
+        }
+
+        surfacePointer = null;
+
+        static void Unsubscribe(Microsoft.UI.Xaml.UIElement element, Microsoft.UI.Xaml.RoutedEvent routedEvent, Microsoft.UI.Xaml.Input.PointerEventHandler? handler)
+        {
+            if (handler is not null)
+                element.RemoveHandler(routedEvent, handler);
+        }
+#endif
+    }
+
+#if WINDOWS
+    /// <summary>
+    /// A handler for the native surface that reaches this view through a weak reference.
+    /// </summary>
+    /// <remarks>
+    /// A delegate given to WinUI's <c>AddHandler</c> stays alive while WinUI holds it, and WinUI was
+    /// measured holding it after <c>RemoveHandler</c> too. A delegate targeting this view kept the
+    /// view, its pages and the host's appointments alive after the page showing them was closed: one
+    /// whole scheduler per visit, hundreds of MB with a few thousand appointments. Through the weak
+    /// reference only the small forwarder is kept.
+    /// </remarks>
+    private Microsoft.UI.Xaml.Input.PointerEventHandler WeakSurfaceHandler(
+        Action<SchedulerView, object, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs> forward)
+    {
+        var view = new WeakReference<SchedulerView>(this);
+        return (sender, e) =>
+        {
+            if (view.TryGetTarget(out var target))
+                forward(target, sender, e);
+        };
+    }
+#endif
 
 #if WINDOWS
     // MAUI's Windows GraphicsView ends an interaction as soon as the pointer leaves the view, captured or

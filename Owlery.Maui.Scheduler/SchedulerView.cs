@@ -367,6 +367,9 @@ public partial class SchedulerView : ContentView
     /// <summary>The pointer behind the latest press on the surface, captured when that press arms a drag.</summary>
     private Microsoft.UI.Xaml.Input.Pointer? surfacePointer;
 
+    /// <summary>The native surface the pointer handlers below are added to, so they can be removed on unload.</summary>
+    private Microsoft.UI.Xaml.UIElement? pointerSurface;
+
     /// <summary>Whether an armed drag holds the pointer captured.</summary>
     private bool surfacePointerCaptured;
 
@@ -831,6 +834,7 @@ public partial class SchedulerView : ContentView
     {
         unloaded = true;
         SyncItemsSubscription();
+        ReleasePlatformScrolling();
 
         currentTimeTimer?.Stop();
         currentTimeTimer = null;
