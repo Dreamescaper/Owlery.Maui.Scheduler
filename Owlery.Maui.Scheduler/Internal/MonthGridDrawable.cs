@@ -18,7 +18,15 @@ namespace Owlery.Maui.Scheduler.Internal;
 internal sealed class MonthGridDrawable(MonthGeometry geometry, PageSlot[] slots) : IDrawable
 {
     /// <summary>How far the day number drops so its ink, not its font box, centres on the circle.</summary>
+    /// <remarks>
+    /// Android centres the digits' ink in the box already: dropped by 2 there, the number sat 1.7 DIP low
+    /// in the circle.
+    /// </remarks>
+#if IOS || MACCATALYST
     private const float DayNumberBaselineNudge = 2;
+#else
+    private const float DayNumberBaselineNudge = 0;
+#endif
 
     public Color GridLineColor { get; set; } = null!;
 
