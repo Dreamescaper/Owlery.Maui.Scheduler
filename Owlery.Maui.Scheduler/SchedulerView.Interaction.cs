@@ -494,7 +494,7 @@ public partial class SchedulerView
     /// </summary>
     /// <remarks>
     /// <see cref="ConfigurePlatformScrolling"/> adds the handlers again on the next load. Removing them
-    /// is not enough on its own to free the view, see <see cref="WeakSurfaceHandler"/>.
+    /// is not enough on its own to free the view, see <c>WeakSurfaceHandler</c> (Windows only, hence no cref).
     /// </remarks>
     private void ReleasePlatformScrolling()
     {
