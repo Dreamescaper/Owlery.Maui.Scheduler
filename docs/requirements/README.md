@@ -56,6 +56,7 @@ Requirements state what is intended. These are the known gaps as things stand:
 |---|---|
 | ACC-10 — comfortable touch targets | A short appointment sharing its column with two or three others can end up narrower than the recommended minimum target. |
 | ACC-11 — rescheduling without dragging | No equivalent exists in the view; the host must provide one. |
+| NAV-6 — one swipe moves one page | On Windows with a mouse there is no swipe: a mouse cannot drag the pages, so the period changes through the host's navigation, a horizontal wheel or a shift-wheel, each settling on one page. A touchpad swipes; a touch screen is expected to but has not been tried. |
 | MON-17 — switching keeps the day | Holds, but the switch is a hard cut. The two layouts do not grow into one another the way NAV-28 describes for a change of day count. |
 
 ## Out of scope

@@ -10,6 +10,7 @@ exactly one package reference of its own.
 - A drawn grid — hour lines, configurable sub-hour marks, non-working days and hours, today.
 - Semantic colours as ordinary bindable properties, so a MAUI `Style` or `AppThemeBinding` is the theme.
 - Appointment views are pooled and rebound, never rebuilt.
+- Android, iOS and Windows.
 
 ## Getting started
 
@@ -52,7 +53,7 @@ including on first layout.
 
 | Project | |
 |---|---|
-| `Owlery.Maui.Scheduler` | The control. Targets `net10.0`, `net10.0-android`, `net10.0-ios`. |
+| `Owlery.Maui.Scheduler` | The control. Targets `net10.0`, `net10.0-android`, `net10.0-ios`, and `net10.0-windows10.0.19041.0` when built on Windows. |
 | `Owlery.Maui.Scheduler.Sample` | A bare MAUI playground with a drawer of knobs bound to the public properties. |
 | `Owlery.Maui.Scheduler.Tests` | Headless NUnit tests on `net10.0` — no simulator, no device. |
 

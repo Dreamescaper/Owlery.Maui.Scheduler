@@ -1,9 +1,9 @@
 # Scheduler Playground
 
-A bare .NET MAUI app for exercising [`Owlery.Maui.Scheduler`](../docs/API.md) on iOS
-and Android without going anywhere near the real app.
+A bare .NET MAUI app for exercising [`Owlery.Maui.Scheduler`](../docs/API.md) on iOS,
+Android, and Windows without going anywhere near the real app.
 
-No Blazor, no XAML, no `Owlery.*` references beyond the control itself. The whole app is the control,
+The playground UI is written in C# and its only `Owlery.*` reference is the control. The whole app is the control,
 some generated data, and a drawer of knobs — which makes it the fastest way to see what a property
 actually does, and the only place drag-and-drop can be tried against a few thousand appointments.
 
@@ -15,6 +15,14 @@ dotnet build Owlery.Maui.Scheduler.Sample/Owlery.Maui.Scheduler.Sample.csproj -f
 
 ```sh
 dotnet build Owlery.Maui.Scheduler.Sample/Owlery.Maui.Scheduler.Sample.csproj -f net10.0-android -t:Run
+```
+
+On Windows, run the unpackaged sample with the .NET MAUI Windows workload installed.
+The Windows app manifest declares per-monitor DPI awareness so WinUI routes wheel input to the
+scheduler at the monitor's display scale.
+
+```sh
+dotnet build Owlery.Maui.Scheduler.Sample/Owlery.Maui.Scheduler.Sample.csproj -f net10.0-windows10.0.19041.0 -t:Run
 ```
 
 ## Driving it from a terminal
@@ -83,7 +91,7 @@ burst of whole replacements a host publishing once per answered period produces.
 numbers, because they answer different questions: a `Stopwatch` says what the synchronous managed
 pass cost, and `FrameMeter` — `CADisplayLink` on iOS, `Choreographer` on Android — says what the
 display actually presented around it, which is where the layout and native arranging that the pass
-only *queued* land.
+only *queued* land. On Windows, the workload reports managed timings and collects no frame samples.
 
 The **Perf** button runs it against the current surface. To run the whole matrix of surfaces and
 volumes unattended, launch with `OWLERY_PERF=1` and read the `[perf]` lines off the console:
