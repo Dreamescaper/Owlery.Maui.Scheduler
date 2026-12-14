@@ -191,6 +191,7 @@ In `Agenda`:
 | `IsAllDayExpanded` | `bool` | `false` | Two-way. Expands the all-day strip to the available height below the day headers. Tapping `+N` sets it to true. Tapping the chevron or the gutter beside the strip toggles it. The value is retained across navigation. |
 | `TimeFormat` | `string` | `"HH:mm"` | Format string for hour-gutter labels and the drag time indicator. |
 | `TimeZone` | `TimeZoneInfo` | `TimeZoneInfo.Local` | The zone the calendar is displayed in: the axis appointments are placed on, and the clock behind *today* and the current-time line. It does not decide what your data means — see [`ISchedulerAppointment`](#ischedulerappointment). |
+| `ShowTimeZone` | `bool` | `true` | Whether the corner above the hour gutter shows the offset of `TimeZone`, as `GMT+1`. Turn it off when every user is in one zone; the corner is then empty, and `TimeGutterWidth` can be narrowed to fit the hour labels alone. |
 
 Appointments falling outside `StartHour`–`EndHour` are clipped to the visible window; a timed
 appointment running past midnight is clipped to its own day. All-day appointments are not on the hour

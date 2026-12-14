@@ -128,6 +128,9 @@ public partial class SchedulerView
         nameof(TimeFormat), typeof(string), typeof(SchedulerView), "HH:mm",
         propertyChanged: OnGeometryChanged);
 
+    public static readonly BindableProperty ShowTimeZoneProperty = BindableProperty.Create(
+        nameof(ShowTimeZone), typeof(bool), typeof(SchedulerView), true, propertyChanged: OnGeometryChanged);
+
     public static readonly BindableProperty TimeGutterWidthProperty = BindableProperty.Create(
         nameof(TimeGutterWidth), typeof(double), typeof(SchedulerView), 52d, propertyChanged: OnGeometryChanged);
 
@@ -420,6 +423,13 @@ public partial class SchedulerView
     {
         get => (string)GetValue(TimeFormatProperty);
         set => SetValue(TimeFormatProperty, value);
+    }
+
+    /// <summary>Whether the header's corner, above the time gutter, shows the <see cref="TimeZone"/>'s offset ("GMT+1").</summary>
+    public bool ShowTimeZone
+    {
+        get => (bool)GetValue(ShowTimeZoneProperty);
+        set => SetValue(ShowTimeZoneProperty, value);
     }
 
     public double TimeGutterWidth

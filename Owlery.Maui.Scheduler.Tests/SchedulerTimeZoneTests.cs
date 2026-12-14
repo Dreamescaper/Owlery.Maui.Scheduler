@@ -29,6 +29,23 @@ public class SchedulerTimeZoneTests
                 SchedulerHarness.DescriptionOf(view)?.StartsWith(subject) == true));
 
     [Test]
+    public void The_header_corner_shows_the_view_s_zone_unless_turned_off()
+    {
+        var shown = new SchedulerHarness(Monday, [], configure: view => view.TimeZone = Utc);
+        var hidden = new SchedulerHarness(Monday, [], configure: view =>
+        {
+            view.TimeZone = Utc;
+            view.ShowTimeZone = false;
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(shown.LabelTexts, Has.One.EqualTo("GMT+0"));
+            Assert.That(hidden.LabelTexts, Has.None.StartsWith("GMT"));
+        });
+    }
+
+    [Test]
     public void A_Utc_appointment_is_drawn_where_its_instant_falls_in_the_view_s_zone()
     {
         var harness = new SchedulerHarness(

@@ -346,6 +346,14 @@ internal sealed class SchedulerHarness
             ])
     ];
 
+    /// <summary>The text of every label in the control, wherever it sits.</summary>
+    public IReadOnlyList<string> LabelTexts =>
+    [
+        .. Descendants(Scheduler)
+            .OfType<Label>()
+            .Select(label => label.Text ?? string.Empty)
+    ];
+
     /// <summary>The day-number labels in the page headers, which only a timeline has.</summary>
     public IReadOnlyList<Label> HeaderDayNumbers =>
     [

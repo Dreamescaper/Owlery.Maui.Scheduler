@@ -1294,7 +1294,7 @@ public partial class SchedulerView : ContentView
 
         headerCorner.WidthRequest = TimeGutterWidth;
         headerCorner.HeightRequest = HeaderHeight;
-        headerCorner.Text = TimeZoneAbbreviation();
+        headerCorner.Text = ShowTimeZone ? TimeZoneAbbreviation() : string.Empty;
 
         geometry.AllDayTop = HeaderHeight;
         geometry.AllDayMaxLines = AllDayMaxLines;
