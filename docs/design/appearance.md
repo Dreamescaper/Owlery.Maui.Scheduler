@@ -109,3 +109,11 @@ to its frame and iOS does not, so the same row would have lost the bottom of the
 and spilled it over the next day on the other. `AgendaGeometry.MinimumDayMarkerHeight` is the floor; the
 gutter is its own column, so a cell taller than its row overlaps nothing beside it.
 
+The corner above the hour gutter is the host's, as a `View?` (`HeaderCorner`), empty by default. It
+used to show the zone's offset ("GMT+1") in a label of its own, which a host could neither restyle nor
+replace and which most hosts, with every user in one zone, did not want. Alternatives rejected: a
+`bool` to hide it (the first version of the change; it still left the text and its style to the
+control), a `string` (no icon or button), an `object?` taking either text or a view like
+`CollectionView.Header` (less obvious to read in an API), and a `ControlTemplate` (meant for
+re-templating a whole control, not filling one slot). A host that wants the zone builds the label
+itself; the sample's `ZoneOffsetLabel` shows how.
