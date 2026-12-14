@@ -21,12 +21,26 @@ internal sealed class MonthGridDrawable(MonthGeometry geometry, PageSlot[] slots
     /// <remarks>
     /// Android centres the digits' ink in the box already: dropped by 2 there, the number sat 1.7 DIP low
     /// in the circle.
+    /// Windows places digits about 1 DIP low (here, and in a Label, see <see cref="WindowsDigitLift"/>),
+    /// so it is raised instead: dropped by 2, it sat 2.5 DIP low.
     /// </remarks>
-#if IOS || MACCATALYST
+#if WINDOWS
+    private const float DayNumberBaselineNudge = -WindowsDigitLift;
+#elif IOS || MACCATALYST
     private const float DayNumberBaselineNudge = 2;
 #else
     private const float DayNumberBaselineNudge = 0;
 #endif
+
+    /// <summary>
+    /// How far digits are raised on Windows to centre them in the current-day circle: Windows' default font
+    /// places them about 1 DIP below centre, whether drawn on a canvas or in a Label (measured 0.8 and 1.2 DIP).
+    /// The same for every digit, unlike their horizontal offset, which depends on the digits and is left alone.
+    /// </summary>
+    internal const float WindowsDigitLift = 1;
+
+    /// <summary>Painted under everything else; see <see cref="SchedulerGridDrawable.BackgroundColor"/>.</summary>
+    public Color BackgroundColor { get; set; } = Colors.Transparent;
 
     public Color GridLineColor { get; set; } = null!;
 
@@ -60,6 +74,12 @@ internal sealed class MonthGridDrawable(MonthGeometry geometry, PageSlot[] slots
 
     public void Draw(ICanvas canvas, RectF dirtyRect)
     {
+        if (BackgroundColor.Alpha > 0)
+        {
+            canvas.FillColor = BackgroundColor;
+            canvas.FillRectangle(dirtyRect);
+        }
+
         if (geometry.ViewportWidth <= 0 || geometry.ContentHeight <= 0)
             return;
 

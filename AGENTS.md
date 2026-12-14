@@ -22,8 +22,8 @@
 
 | Project | |
 |---|---|
-| `Owlery.Maui.Scheduler` | The control. `net10.0`, `net10.0-android`, `net10.0-ios`. |
-| `Owlery.Maui.Scheduler.Sample` | A bare MAUI playground — no Blazor, no XAML — for iOS and Android. |
+| `Owlery.Maui.Scheduler` | The control. `net10.0`, `net10.0-android`, `net10.0-ios`, and `net10.0-windows10.0.19041.0` on a Windows host. |
+| `Owlery.Maui.Scheduler.Sample` | A bare MAUI playground with a C# UI and no Blazor for iOS, Android, and Windows. |
 | `Owlery.Maui.Scheduler.Tests` | Headless NUnit tests on `net10.0` — no simulator, no device. |
 
 ## Code Style
@@ -39,9 +39,11 @@
 
 ## Documentation
 
-- Four documents describe this control and answer different questions. They must not be merged:
-  `docs/requirements/` (what it does, as behaviour), `docs/API.md` (the public surface),
+- Four reference documents describe this control and answer different questions. They must not be
+  merged: `docs/requirements/` (what it does, as behaviour), `docs/API.md` (the public surface),
   `docs/design/` (why it is built this way), `Owlery.Maui.Scheduler/AGENTS.md` (how to work on it).
+- `docs/getting-started.md` is the short on-ramp to them: install, register, one template, one
+  data-loading loop. Keep it minimal and link into the reference documents instead of repeating them.
 - Consult them for behaviour and feature context before asking for clarification.
 - Documentation drift is a defect, not a follow-up. Update the matching document in the same change —
   `Owlery.Maui.Scheduler/AGENTS.md` lists which change lands in which document.

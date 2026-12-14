@@ -17,7 +17,7 @@ public static class AppHostBuilderExtensions
     /// </remarks>
     public static MauiAppBuilder UseOwleryScheduler(this MauiAppBuilder builder)
     {
-#if IOS || MACCATALYST || ANDROID
+#if IOS || MACCATALYST || ANDROID || WINDOWS
         builder.ConfigureMauiHandlers(handlers =>
             handlers.AddHandler<PagingScrollView, Handlers.PagingScrollViewHandler>());
 #endif

@@ -31,6 +31,11 @@ gesture recognizers.
 labels, so the drawn background and the positioned views can never disagree about where an hour line
 sits.
 
+The drawables paint `GridBackgroundColor` themselves, under everything else, as well as it being the
+view's background. Windows does not paint a `GraphicsView`'s background behind its canvas, so the
+grid, the month and the agenda were transparent there — showing whatever was behind the control, and,
+for a surface that must stay opaque to receive touches reliably, not something to leave to a host.
+
 ---
 
 ## 8. Vertical scrolling lives outside the pager

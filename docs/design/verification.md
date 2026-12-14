@@ -546,6 +546,34 @@ than shown failing and then passing; the host app on Android, whose emulator had
 left to install the build, so whether MAUI 11 replaces the platform view on a flyout visit there is
 unknown; and a physical device.
 
+## Windows, in a host app on Windows 11
+
+The Windows handler and the pointer capture ([sections 19](pager.md) and [11](interaction.md)) were
+developed and checked in a host app on Windows 11, Debug, with a
+mouse and a touchpad, at 100% and 150% display scale. Each defect recorded in section 19 under Windows
+was seen first and then seen gone: a navigation slide that froze the pager (the animation cancelling
+its jump), a slide to the previous period that never jumped (the last page out of reach), and a page
+turned by itself when the view mode changed (a relayout read as the user). With them fixed, swiping
+with the touchpad, a horizontal wheel and a shift-wheel each turned exactly one page; the host's
+previous / next / today navigation slid in from the right side; a vertical wheel over the pages
+scrolled the hours; a drag with the mouse, held at the edge, paged through periods and dropped where
+it was released, including outside the control; and the timeline, month and agenda each painted their
+background.
+
+Not covered: a touch screen and a pen, a Release or trimmed build, and a package
+restored from nuget.org (see `AGENTS.md`: the package as published today carries no Windows build).
+
+### Mouse wheel in the Windows sample
+
+With the sample's original unpackaged startup, vertical wheel input never reached the pager's
+`PointerWheelChanged` handler. The sample's application manifest now opts into per-monitor DPI
+awareness, as the MAUI Windows template does. With that manifest, WinUI delivers the event and the
+existing pager handler forwards it to the vertical timeline scroll view.
+
+To check the regression on Windows, open a day from the week header and wheel up and down with
+the pointer over the hour grid. Earlier and later hours should come into view while the selected
+day, its header, and any all-day appointments stay in place. This was verified in the Windows
+Debug sample on December 9, 2026, using injected mouse-wheel input.
 
 ### All-day strip on iOS (§23)
 
