@@ -112,6 +112,82 @@ public class DropTargetResolverTests
             Is.EqualTo(expected));
     }
 
+    // A finger that has reached a zone may come back up to ReleaseDp without cancelling the countdown;
+    // further back it is cancelled, and without a countdown the same places are outside any zone.
+    [TestCase(PageWidth - EdgePagingDetector.ZoneDp - 10, 1, 1)]
+    [TestCase(PageWidth - EdgePagingDetector.ReleaseDp - 10, 1, 0)]
+    [TestCase(PageWidth - EdgePagingDetector.ZoneDp - 10, 0, 0)]
+    [TestCase(EdgePagingDetector.ZoneDp + 10, -1, -1)]
+    [TestCase(EdgePagingDetector.ReleaseDp + 10, -1, 0)]
+    [TestCase(EdgePagingDetector.ZoneDp + 10, 0, 0)]
+    public void A_countdown_survives_a_finger_wobbling_back_from_the_edge(double xInPage, int current, int expected)
+    {
+        var geometry = Geometry();
+
+        Assert.That(
+            EdgePagingDetector.DirectionFor(geometry, new Point(PageOffset + xInPage, 0), grabOffsetX: 0, appointmentWidth: 0, current),
+            Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void A_wide_appointment_pushed_past_the_edge_pages_before_the_finger_reaches_it()
+    {
+        var geometry = Geometry();
+        const double width = 200;
+        const double grab = 100;
+
+        // The finger is well inside the page, but the appointment's right edge is past it by the margin.
+        var xInPage = PageWidth - (width - grab) + EdgePagingDetector.OverflowDp;
+        Assert.That(xInPage, Is.LessThan(PageWidth - EdgePagingDetector.ZoneDp));
+
+        Assert.That(
+            EdgePagingDetector.DirectionFor(geometry, new Point(PageOffset + xInPage, 0), grab, width, current: 0),
+            Is.EqualTo(1));
+    }
+
+    [Test]
+    public void An_appointment_flush_with_the_last_column_does_not_page()
+    {
+        var geometry = Geometry();
+        var width = geometry.DayWidth;
+        var grab = width / 2;
+
+        // Dropped on the last column: its right edge on the page edge, the finger in its middle.
+        var xInPage = PageWidth - width + grab;
+
+        Assert.That(
+            EdgePagingDetector.DirectionFor(geometry, new Point(PageOffset + xInPage, 0), grab, width, current: 0),
+            Is.EqualTo(xInPage >= PageWidth - EdgePagingDetector.ZoneDp ? 1 : 0),
+            "only the finger zone, as before, can start a countdown there");
+    }
+
+    [TestCase(1)]
+    [TestCase(-1)]
+    public void In_a_day_view_a_page_wide_appointment_nudged_past_an_edge_does_not_page(int side)
+    {
+        var geometry = Geometry(visibleDays: 1);
+        const double grab = PageWidth / 2;
+
+        // The finger in the middle of the page, the appointment pushed past an edge by twice the margin.
+        var xInPage = grab + side * 2 * EdgePagingDetector.OverflowDp;
+
+        Assert.That(
+            EdgePagingDetector.DirectionFor(geometry, new Point(PageOffset + xInPage, 0), grab, PageWidth, current: 0),
+            Is.EqualTo(0));
+    }
+
+    [Test]
+    public void In_a_day_view_the_finger_at_the_edge_still_pages()
+    {
+        var geometry = Geometry(visibleDays: 1);
+        const double grab = PageWidth / 2;
+        var xInPage = PageWidth - EdgePagingDetector.ZoneDp / 2;
+
+        Assert.That(
+            EdgePagingDetector.DirectionFor(geometry, new Point(PageOffset + xInPage, 0), grab, PageWidth, current: 0),
+            Is.EqualTo(1));
+    }
+
     [Test]
     public void No_edge_is_detected_before_the_control_has_a_width()
     {

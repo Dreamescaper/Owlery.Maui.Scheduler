@@ -77,6 +77,24 @@ Paging itself is a dwell, not a contact: the edges are exactly where someone dra
 Sunday, so flipping on contact would make those two columns unreachable. The dwell timer repeats, so
 holding walks through consecutive weeks.
 
+Holding against the edge turned out to be hard on a phone, mostly on the trailing side, where the edge
+is the glass itself: a finger cannot rest precisely there, and every wobble across the zone's inner
+boundary restarted the dwell. `EdgePagingDetector` therefore has three tolerances:
+
+- **The appointment's own edge counts** (DND-49): pushed `OverflowDp` past the page edge, it holds
+  against it wherever the finger is. A wide appointment grabbed in its middle otherwise needs the
+  finger to travel half its width further. The margin keeps an appointment on the first or last
+  column, flush with the edge, out of it. Only with several days on the page: in a one-day view the
+  appointment spans the page, so a few dp of wobble pushed it past one edge then the other, and the
+  calendar went back and forth between days.
+- **A release distance wider than the zone** (DND-50): a countdown already running survives the finger
+  drifting back up to `ReleaseDp`. Only until the first page turn: after it, a finger still inside
+  `ReleaseDp` was carried into a second period while trying to stop on the first. The dwell itself was
+  not shortened, for the same reason.
+- **A band at the edge** (DND-51), on the drag overlay below the follower, in
+  `DragTimeIndicatorBackgroundColor`: the finger covers the appointment, so nothing else says that
+  holding is having an effect.
+
 **The change of week has to be visible.** Rotating the ring buffer swaps the weeks without moving
 anything, so on its own the calendar simply changes contents — easy to miss, and hard to read as
 "I have moved to another week". So the rotation is followed by the same two-step the snap uses, in

@@ -611,7 +611,10 @@ public partial class SchedulerView
     /// <remarks>
     /// A dwell rather than an immediate flip: the edges are exactly where someone drags to reach the
     /// first and last day of the week, so paging on contact would make those two columns unusable.
-    /// The timer repeats, so continuing to hold keeps walking through the weeks.
+    /// The timer repeats, so continuing to hold keeps walking through the weeks. Until the first turn,
+    /// the finger may wander back a little (<see cref="EdgePagingDetector.ReleaseDp"/>) without
+    /// restarting the countdown; after it, leaving the zone stops at once, so the next period can be
+    /// kept without being carried past it. A band at that edge shows the countdown.
     /// </remarks>
     private void UpdateEdgePaging(Point point)
     {
@@ -621,7 +624,8 @@ public partial class SchedulerView
             return;
         }
 
-        var direction = EdgePagingDetector.DirectionFor(geometry, point);
+        var direction = EdgePagingDetector.DirectionFor(
+            geometry, point, dragGrabOffset.X, dragOriginalBounds.Width, edgePagingTurned ? 0 : edgePagingDirection);
 
         if (direction == 0)
         {
@@ -635,12 +639,31 @@ public partial class SchedulerView
 
         StopEdgePaging();
         edgePagingDirection = direction;
+        ShowEdgePagingCue(direction);
 
         edgePagingTimer = Dispatcher.CreateTimer();
         edgePagingTimer.Interval = TimeSpan.FromMilliseconds(EdgePagingDwellMs);
         edgePagingTimer.IsRepeating = true;
-        edgePagingTimer.Tick += (_, _) => _ = PageDuringDragAsync();
+        edgePagingTimer.Tick += (_, _) =>
+        {
+            edgePagingTurned = true;
+            _ = PageDuringDragAsync();
+        };
         edgePagingTimer.Start();
+    }
+
+    /// <summary>Shows the band against the edge being held, over the visible page's full height.</summary>
+    private void ShowEdgePagingCue(int direction)
+    {
+        var width = Math.Min(EdgePagingDetector.ZoneDp, geometry.ViewportWidth);
+
+        edgePagingCue.Color = DragTimeIndicatorBackgroundColor;
+        AbsoluteLayout.SetLayoutBounds(edgePagingCue, new Rect(
+            TimeGutterWidth + (direction < 0 ? 0 : geometry.ViewportWidth - width),
+            ActiveHeaderHeight,
+            width,
+            geometry.ViewportHeight));
+        edgePagingCue.IsVisible = true;
     }
 
     /// <summary>
@@ -725,6 +748,8 @@ public partial class SchedulerView
         edgePagingTimer?.Stop();
         edgePagingTimer = null;
         edgePagingDirection = 0;
+        edgePagingTurned = false;
+        edgePagingCue.IsVisible = false;
     }
 
     private async Task PageDuringDragAsync()
