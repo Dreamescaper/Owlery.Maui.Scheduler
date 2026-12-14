@@ -59,6 +59,7 @@ public sealed class PlaygroundPage : ContentPage
             AgendaAppointmentTemplate = new DataTemplate(static () => new AgendaRow()),
             AgendaRowHeight = AgendaRow.RowHeight
         };
+        scheduler.HeaderCorner = new ZoneOffsetLabel(scheduler);
 
         scheduler.VisibleDatesChanged += OnVisibleDatesChanged;
         scheduler.CellTapped += OnCellTapped;

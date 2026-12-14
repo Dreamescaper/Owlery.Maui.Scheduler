@@ -173,11 +173,14 @@ public partial class SchedulerView : ContentView
     private readonly Dictionary<(DateTime Date, SchedulerAgendaSectionKind Kind), View> reusableSections = [];
     private readonly Dictionary<View, PageSlot> slotsByView = [];
 
+    /// <summary>Identifies the corner holding <see cref="HeaderCorner"/>, for the tests.</summary>
+    internal const string HeaderCornerAutomationId = "scheduler-header-corner";
+
     private readonly Grid root;
     private readonly Grid headerGrid;
     private readonly Grid headerClip;
     private readonly AbsoluteLayout headerSurface;
-    private readonly Label headerCorner;
+    private readonly ContentView headerCorner;
     private readonly ScrollView verticalScroll;
     private readonly PagingScrollView pagerScroll;
     private readonly AbsoluteLayout surface;
@@ -462,11 +465,9 @@ public partial class SchedulerView : ContentView
 
         // Held to the day headers' own height at the top, so it keeps sitting beside them rather than
         // sinking beside the all-day strip whenever one opens beneath them.
-        headerCorner = new Label
+        headerCorner = new ContentView
         {
-            FontSize = 10,
-            HorizontalTextAlignment = TextAlignment.Center,
-            VerticalTextAlignment = TextAlignment.End,
+            AutomationId = HeaderCornerAutomationId,
             VerticalOptions = LayoutOptions.Start
         };
 
@@ -1311,7 +1312,7 @@ public partial class SchedulerView : ContentView
 
         headerCorner.WidthRequest = TimeGutterWidth;
         headerCorner.HeightRequest = HeaderHeight;
-        headerCorner.Text = ShowTimeZone ? TimeZoneAbbreviation() : string.Empty;
+        headerCorner.Content = HeaderCorner;
 
         geometry.AllDayTop = HeaderHeight;
         geometry.AllDayMaxLines = AllDayMaxLines;
@@ -1739,7 +1740,7 @@ public partial class SchedulerView : ContentView
 
         gutter.Hide();
         headerCorner.WidthRequest = 0;
-        headerCorner.Text = string.Empty;
+        headerCorner.Content = null;
         headerGrid.IsVisible = false;
         UpdateAllDayChevron(0, false);
         ApplyHeaderRowHeight();
@@ -1761,7 +1762,7 @@ public partial class SchedulerView : ContentView
         // what actually gives the month the full width of the control.
         gutter.Hide();
         headerCorner.WidthRequest = 0;
-        headerCorner.Text = string.Empty;
+        headerCorner.Content = null;
         UpdateAllDayChevron(0, false);
 
         ApplyHeaderStripHeight();
@@ -1778,7 +1779,6 @@ public partial class SchedulerView : ContentView
         gridDrawable.BackgroundColor = GridBackgroundColor;
         monthDrawable.BackgroundColor = GridBackgroundColor;
         agendaDrawable.BackgroundColor = GridBackgroundColor;
-        headerCorner.TextColor = SecondaryTextColor;
 
         gridDrawable.GridLineColor = GridLineColor;
         gridDrawable.MinorGridLineColor = MinorGridLineColor;
@@ -1900,15 +1900,6 @@ public partial class SchedulerView : ContentView
             ScrollAgendaToDate(DateOnly.FromDateTime(DisplayDate));
         else if (mode is SchedulerViewMode.Timeline && initialised)
             ScrollToOpeningAnchor();
-    }
-
-    private string TimeZoneAbbreviation()
-    {
-        var offset = TimeZone.GetUtcOffset(DateTime.UtcNow);
-        var sign = offset < TimeSpan.Zero ? "-" : "+";
-        return offset.Minutes == 0
-            ? $"GMT{sign}{Math.Abs(offset.Hours)}"
-            : $"GMT{sign}{Math.Abs(offset.Hours)}:{Math.Abs(offset.Minutes):00}";
     }
 
     private readonly record struct VisibleDatesReportKey(

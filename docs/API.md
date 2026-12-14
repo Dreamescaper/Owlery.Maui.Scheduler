@@ -202,7 +202,7 @@ In `Agenda`:
 | `IsAllDayExpanded` | `bool` | `false` | Two-way. Expands the all-day strip to the available height below the day headers. Tapping `+N` sets it to true. Tapping the chevron or the gutter beside the strip toggles it. The value is retained across navigation. |
 | `TimeFormat` | `string` | `"HH:mm"` | Format string for hour-gutter labels and the drag time indicator. |
 | `TimeZone` | `TimeZoneInfo` | `TimeZoneInfo.Local` | The zone the calendar is displayed in: the axis appointments are placed on, and the clock behind *today* and the current-time line. It does not decide what your data means — see [`ISchedulerAppointment`](#ischedulerappointment). |
-| `ShowTimeZone` | `bool` | `true` | Whether the corner above the hour gutter shows the offset of `TimeZone`, as `GMT+1`. Turn it off when every user is in one zone; the corner is then empty, and `TimeGutterWidth` can be narrowed to fit the hour labels alone. |
+| `HeaderCorner` | `View?` | `null` | What the timeline shows in the corner above the hour gutter, `TimeGutterWidth` wide and `HeaderHeight` high: a label, an icon, a button. Empty by default. The month and the agenda have no corner and leave it out. The control shows no zone of its own there: to show which zone the hours are in, put a `Label` with the offset of `TimeZone` (the sample's `ZoneOffsetLabel` does). |
 
 | `VisibleDays = 3` | `VisibleDays = 1` |
 |---|---|
