@@ -63,6 +63,13 @@ between are not travelled through.
 **NAV-11b** While a jump is sliding, the calendar takes no swipe; it answers one again as soon as the
 slide has finished. The week being left keeps its appointments on screen until it has slid away.
 
+**NAV-30** The host can turn swiping off, for when it moves between periods with its own buttons. The
+calendar then takes no sideways swipe — nor, on Windows, a horizontal wheel or touchpad gesture — in
+the timeline or the month, and keeps refusing them after a jump, a drag or a change of view. Jumps
+(NAV-11) still slide, and an appointment held against an edge still pages to the next period (DND-25)
+unless that is turned off too. Turning swiping back on takes effect at once, or when a slide in
+progress ends (NAV-11b).
+
 **NAV-29** Tapping the header above a day reports that day, so a host can offer the usual way into a
 single day from a week. A month does not report it: its header names weekdays rather than dates, and
 one column stands for six of them.

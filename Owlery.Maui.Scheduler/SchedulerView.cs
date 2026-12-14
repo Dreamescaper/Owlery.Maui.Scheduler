@@ -1298,7 +1298,7 @@ public partial class SchedulerView : ContentView
     private void ApplyTimelineChrome()
     {
         headerGrid.IsVisible = true;
-        pagerScroll.IsScrollEnabled = true;
+        pagerScroll.IsScrollEnabled = AllowSwipePaging;
 
         geometry.HourHeight = HourHeight;
         geometry.VisibleDays = Math.Clamp(VisibleDays, 1, 7);
@@ -1751,7 +1751,7 @@ public partial class SchedulerView : ContentView
     private void ApplyMonthChrome()
     {
         headerGrid.IsVisible = true;
-        pagerScroll.IsScrollEnabled = true;
+        pagerScroll.IsScrollEnabled = AllowSwipePaging;
 
         monthDrawable.OverflowFormat = MonthOverflowFormat;
 

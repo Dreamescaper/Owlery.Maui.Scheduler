@@ -149,6 +149,9 @@ public partial class SchedulerView
     public static readonly BindableProperty ShowDragTimeIndicatorProperty = BindableProperty.Create(
         nameof(ShowDragTimeIndicator), typeof(bool), typeof(SchedulerView), true);
 
+    public static readonly BindableProperty AllowSwipePagingProperty = BindableProperty.Create(
+        nameof(AllowSwipePaging), typeof(bool), typeof(SchedulerView), true, propertyChanged: OnAllowSwipePagingChanged);
+
     public static readonly BindableProperty IsBusyProperty = BindableProperty.Create(
         nameof(IsBusy), typeof(bool), typeof(SchedulerView), false, propertyChanged: OnIsBusyChanged);
 
@@ -489,6 +492,22 @@ public partial class SchedulerView
     {
         get => (bool)GetValue(AllowDragAcrossPeriodsProperty);
         set => SetValue(AllowDragAcrossPeriodsProperty, value);
+    }
+
+    /// <summary>
+    /// Whether the user can change the period by swiping the pages sideways — or, on Windows, with a
+    /// horizontal wheel or touchpad gesture.
+    /// </summary>
+    /// <remarks>
+    /// Turning it off leaves the period to the host: <see cref="DisplayDate"/> still slides to the
+    /// period it names, and dragging an appointment against an edge still pages unless
+    /// <see cref="AllowDragAcrossPeriods"/> is off too. The vertical scrolling of the hours is not
+    /// affected. An agenda scrolls vertically only, so it ignores this property.
+    /// </remarks>
+    public bool AllowSwipePaging
+    {
+        get => (bool)GetValue(AllowSwipePagingProperty);
+        set => SetValue(AllowSwipePagingProperty, value);
     }
 
     public bool IsBusy
@@ -1121,6 +1140,15 @@ public partial class SchedulerView
         var view = (SchedulerView)bindable;
         view.busyIndicator.IsVisible = (bool)newValue;
         view.busyIndicator.IsRunning = (bool)newValue;
+    }
+
+    private static void OnAllowSwipePagingChanged(BindableObject bindable, object oldValue, object newValue)
+    {
+        var view = (SchedulerView)bindable;
+
+        // A slide or a drag holds the pager itself and hands it back, reading the property, when it ends.
+        if (view.Paged && !view.navigationSliding && !view.dragArmed)
+            view.pagerScroll.IsScrollEnabled = (bool)newValue;
     }
 
     private static BindableProperty AppearanceColor(string name, string value) => BindableProperty.Create(

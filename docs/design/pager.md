@@ -84,6 +84,13 @@ Tried and dropped: ending a gesture when the steps grow again or reverse. A swip
 its inertia fades, and often starts with a small step the other way, so both split one swipe into
 several and turned extra pages, once even backwards.
 
+`AllowSwipePaging` reuses the pager's `IsScrollEnabled` rather than adding a second switch to the
+handlers: it already stops a swipe on every platform (`ScrollEnabled` on iOS, the intercept and the
+fling on Android, `HorizontalScrollMode` and the wheel's page turn on Windows) while leaving the
+control's own scrolls working, since slides and drags turn it off for themselves. Every place that
+hands the pager back to the user — the end of a slide, the end of a drag, a switch to the timeline or
+the month — gives it `AllowSwipePaging` instead of `true`.
+
 ## Things that were only found by running it
 
 **Plain properties do not reach a handler.** `PageWidth` and `IsScrollEnabled` are not bindable —
