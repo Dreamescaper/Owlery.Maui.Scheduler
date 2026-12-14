@@ -83,6 +83,10 @@ screen once the drag has moved past it.
 **DND-30** Releasing after the week has changed schedules the appointment into the week now on
 screen, at the day and time it was released on.
 
+**DND-48** Releasing while the calendar is still sliding to the new week does the same, once it has
+arrived. The calendar is not taken back to the week being left, and the appointment does not go to
+that week.
+
 **DND-31** The change of week is reported as it happens, so a title tracking the visible week and any
 data loading keep up with the drag.
 

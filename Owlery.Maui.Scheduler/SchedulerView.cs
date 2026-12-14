@@ -352,6 +352,7 @@ public partial class SchedulerView : ContentView
     private IDispatcherTimer? edgeScrollTimer;
     private int edgeScrollDirection;
     private bool pagingDuringDrag;
+    private bool dropAfterSlide;
     private Point lastDragPoint;
     private bool dragArmed;
     private Rect dragOriginalBounds;
