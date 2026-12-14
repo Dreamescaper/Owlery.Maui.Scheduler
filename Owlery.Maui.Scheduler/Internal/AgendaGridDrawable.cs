@@ -15,12 +15,21 @@ namespace Owlery.Maui.Scheduler.Internal;
 /// </remarks>
 internal sealed class AgendaGridDrawable(AgendaGeometry geometry, AgendaSurface surface) : IDrawable
 {
+    /// <summary>Painted under everything else; see <see cref="SchedulerGridDrawable.BackgroundColor"/>.</summary>
+    public Color BackgroundColor { get; set; } = Colors.Transparent;
+
     public Color CurrentDayBackgroundColor { get; set; } = null!;
 
     public bool ShowCurrentDayBackground { get; set; } = true;
 
     public void Draw(ICanvas canvas, RectF dirtyRect)
     {
+        if (BackgroundColor.Alpha > 0)
+        {
+            canvas.FillColor = BackgroundColor;
+            canvas.FillRectangle(dirtyRect);
+        }
+
         if (!ShowCurrentDayBackground)
             return;
 

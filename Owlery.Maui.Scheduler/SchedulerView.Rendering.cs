@@ -85,7 +85,11 @@ public partial class SchedulerView
                 {
                     FontSize = 16,
                     HorizontalTextAlignment = TextAlignment.Center,
-                    VerticalTextAlignment = TextAlignment.Center
+                    VerticalTextAlignment = TextAlignment.Center,
+#if WINDOWS
+                    // Windows places digits low in the label; see MonthGridDrawable.WindowsDigitLift
+                    TranslationY = -MonthGridDrawable.WindowsDigitLift
+#endif
                 };
 
                 // The circle lives here even when today is elsewhere, so a header built once can mark
