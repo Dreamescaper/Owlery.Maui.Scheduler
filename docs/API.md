@@ -331,6 +331,7 @@ in that day, week or month within the loaded range.
 | `AllowDragAndDrop` | `bool` | `true` | When `false`, appointments cannot be picked up at all and no drag events are raised. |
 | `ShowDragTimeIndicator` | `bool` | `true` | Whether the time an appointment would take is shown in the hour gutter while it is being dragged. Turning it off does not affect rescheduling itself — only the readout. |
 | `AllowDragAcrossPeriods` | `bool` | `true` | Whether holding a dragged appointment against the leading or trailing edge pages to the adjacent period — here, the adjacent week — after a short dwell. When `false`, an appointment can only be moved within the period it started in. Has no effect unless `AllowDragAndDrop` is also `true`. Named for the period rather than the week because the behaviour belongs to paging itself. |
+| `AllowSwipePaging` | `bool` | `true` | Whether the user can change the period by swiping the pages sideways — on Windows also with a horizontal wheel, a shift-wheel or a touchpad. When `false`, the period changes only through the host: setting `DisplayDate` still slides to it, and dragging an appointment against an edge still pages unless `AllowDragAcrossPeriods` is `false` too. Vertical scrolling is not affected; an agenda, which only scrolls vertically, ignores it. |
 
 Tapping empty space sets `SelectedSlot` **and** raises `CellTapped` on every tap. The control does not
 implement tap-to-arm-then-tap-to-confirm; that is host policy.

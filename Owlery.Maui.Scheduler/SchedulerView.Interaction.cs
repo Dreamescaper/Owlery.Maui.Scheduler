@@ -595,8 +595,9 @@ public partial class SchedulerView
     /// </remarks>
     private void SetScrollingEnabled(bool enabled)
     {
-        // A drag ending mid-slide must not hand the pager back while its neighbours are still stale.
-        pagerScroll.IsScrollEnabled = enabled && !navigationSliding;
+        // A drag ending mid-slide must not hand the pager back while its neighbours are still stale,
+        // nor hand it back at all to a host that turned swiping off.
+        pagerScroll.IsScrollEnabled = enabled && !navigationSliding && AllowSwipePaging;
 
 #if IOS || MACCATALYST
         if (verticalScroll.Handler?.PlatformView is UIKit.UIScrollView verticalPlatformScroll)

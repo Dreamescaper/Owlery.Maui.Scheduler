@@ -244,7 +244,7 @@ public partial class SchedulerView
         navigationSliding = false;
 
         if (Paged && !dragArmed)
-            pagerScroll.IsScrollEnabled = true;
+            pagerScroll.IsScrollEnabled = AllowSwipePaging;
     }
 
     /// <summary>Moves the ring buffer by one page without laying anything out.</summary>
