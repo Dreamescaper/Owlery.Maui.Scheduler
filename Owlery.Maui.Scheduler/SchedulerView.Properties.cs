@@ -128,6 +128,9 @@ public partial class SchedulerView
         nameof(TimeFormat), typeof(string), typeof(SchedulerView), "HH:mm",
         propertyChanged: OnGeometryChanged);
 
+    public static readonly BindableProperty HeaderCornerProperty = BindableProperty.Create(
+        nameof(HeaderCorner), typeof(View), typeof(SchedulerView), null, propertyChanged: OnHeaderCornerChanged);
+
     public static readonly BindableProperty TimeGutterWidthProperty = BindableProperty.Create(
         nameof(TimeGutterWidth), typeof(double), typeof(SchedulerView), 52d, propertyChanged: OnGeometryChanged);
 
@@ -423,6 +426,20 @@ public partial class SchedulerView
     {
         get => (string)GetValue(TimeFormatProperty);
         set => SetValue(TimeFormatProperty, value);
+    }
+
+    /// <summary>
+    /// What the timeline shows in the header's corner, above the hour gutter: a label, an icon, a button.
+    /// Empty by default.
+    /// </summary>
+    /// <remarks>
+    /// The corner is <see cref="TimeGutterWidth"/> wide and <see cref="HeaderHeight"/> high. The month
+    /// and the agenda have no corner, so the view is shown only in the timeline.
+    /// </remarks>
+    public View? HeaderCorner
+    {
+        get => (View?)GetValue(HeaderCornerProperty);
+        set => SetValue(HeaderCornerProperty, value);
     }
 
     public double TimeGutterWidth
@@ -1149,6 +1166,15 @@ public partial class SchedulerView
         // A slide or a drag holds the pager itself and hands it back, reading the property, when it ends.
         if (view.Paged && !view.navigationSliding && !view.dragArmed)
             view.pagerScroll.IsScrollEnabled = (bool)newValue;
+    }
+
+    private static void OnHeaderCornerChanged(BindableObject bindable, object oldValue, object newValue)
+    {
+        var view = (SchedulerView)bindable;
+
+        // The month and the agenda collapse the corner; switching back to the timeline puts the view in.
+        if (view.constructed && view.ViewMode is SchedulerViewMode.Timeline)
+            view.headerCorner.Content = (View?)newValue;
     }
 
     private static BindableProperty AppearanceColor(string name, string value) => BindableProperty.Create(

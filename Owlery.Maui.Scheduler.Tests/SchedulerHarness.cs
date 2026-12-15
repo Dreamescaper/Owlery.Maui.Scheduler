@@ -346,6 +346,20 @@ internal sealed class SchedulerHarness
             ])
     ];
 
+    /// <summary>What the header's corner holds right now: the host's view, or nothing.</summary>
+    public View? HeaderCornerContent => Descendants(Scheduler)
+        .OfType<ContentView>()
+        .Single(view => view.AutomationId == SchedulerView.HeaderCornerAutomationId)
+        .Content;
+
+    /// <summary>The text of every label in the control, wherever it sits.</summary>
+    public IReadOnlyList<string> LabelTexts =>
+    [
+        .. Descendants(Scheduler)
+            .OfType<Label>()
+            .Select(label => label.Text ?? string.Empty)
+    ];
+
     /// <summary>The day-number labels in the page headers, which only a timeline has.</summary>
     public IReadOnlyList<Label> HeaderDayNumbers =>
     [
