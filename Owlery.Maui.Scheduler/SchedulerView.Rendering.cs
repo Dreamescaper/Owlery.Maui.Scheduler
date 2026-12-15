@@ -87,7 +87,8 @@ public partial class SchedulerView
                     HorizontalTextAlignment = TextAlignment.Center,
                     VerticalTextAlignment = TextAlignment.Center,
 #if WINDOWS
-                    // Windows places digits low in the label; see MonthGridDrawable.WindowsDigitLift
+                    // Temporary workaround: Windows places digits low in the label; see MonthGridDrawable.WindowsDigitLift
+                    // and remove this once dotnet/maui#41800 is fixed and released.
                     TranslationY = -MonthGridDrawable.WindowsDigitLift
 #endif
                 };

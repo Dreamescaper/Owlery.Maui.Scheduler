@@ -19,6 +19,8 @@ internal sealed class MonthGridDrawable(MonthGeometry geometry, PageSlot[] slots
 {
     /// <summary>How far the day number drops so its ink, not its font box, centres on the circle.</summary>
     /// <remarks>
+    /// Temporary workaround for MAUI's DrawString vertical alignment (dotnet/maui#41800, fixed by
+    /// dotnet/maui#41810): remove this nudge completely once the fix is merged and released.
     /// Android centres the digits' ink in the box already: dropped by 2 there, the number sat 1.7 DIP low
     /// in the circle.
     /// Windows places digits about 1 DIP low (here, and in a Label, see <see cref="WindowsDigitLift"/>),
@@ -37,6 +39,10 @@ internal sealed class MonthGridDrawable(MonthGeometry geometry, PageSlot[] slots
     /// places them about 1 DIP below centre, whether drawn on a canvas or in a Label (measured 0.8 and 1.2 DIP).
     /// The same for every digit, unlike their horizontal offset, which depends on the digits and is left alone.
     /// </summary>
+    /// <remarks>
+    /// Temporary workaround for MAUI's text vertical alignment (dotnet/maui#41800, fixed by dotnet/maui#41810):
+    /// remove this lift and its uses completely once the fix is merged and released.
+    /// </remarks>
     internal const float WindowsDigitLift = 1;
 
     /// <summary>Painted under everything else; see <see cref="SchedulerGridDrawable.BackgroundColor"/>.</summary>
