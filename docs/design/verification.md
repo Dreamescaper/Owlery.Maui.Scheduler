@@ -33,6 +33,11 @@ of it. The month circle is painted on the canvas, where a centre that omits the 
 circle — just on the first week instead of today's — so the month appearance test pins its bounds rather
 than only its presence.
 
+**The month day number's vertical centring was measured on an Android emulator**, Pixel 7 API 36 at
+2.625x, through the sample: before the platform split the digits sat 1.7 DIP low in the circle (19 px
+above, 10 below), and with it 0.2 DIP (14 px above, 15 below). iOS and Mac Catalyst keep the two-point
+drop but were not re-checked; Windows keeps its one-point lift.
+
 **The blank agenda entering from a month was the entry offset being clamped away**, and the fix is
 covered headlessly; it has not yet been re-checked on the simulator. The symptom was that switching
 from the month surface to the agenda left the agenda blank until it was re-entered, with the rows laid

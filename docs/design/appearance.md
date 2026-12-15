@@ -96,10 +96,12 @@ appointment; on a phone, where a cell already held three, the count is unchanged
 by the cell's own `y` — the day-number row is drawn at the top of every cell, and a circle that forgets
 the cell's row lands on the first week instead of today's.
 
-The month's day number is dropped by a couple of points inside its row. A font's descent sits below the
-digits, so centring the font box leaves the ink above centre and the circle looks low against it; the
-nudge lands the ink on the row's centre, where the circle is drawn, and reads as better spacing on a
-day without a circle too.
+The month's day number is nudged inside its row so its ink, not its font box, centres on the circle.
+The direction is per platform. On iOS and Mac Catalyst a font's descent sits below the digits, so the
+number is dropped by two points. Android centres the ink in the box already and needs no nudge. Windows
+places digits about a point low and raises them, the same lift the timeline header applies to its
+number. Either way the ink lands on the row's centre, where the circle is drawn, and reads as better
+spacing on a day without a circle too.
 
 The agenda's gutter cell is floored rather than taking its row's height. A day marker hangs beside the
 first appointment of its day and was given exactly that row's rectangle, which was fine while it was
