@@ -74,6 +74,34 @@ public class DragAcrossWeeksTests
     }
 
     [Test]
+    public void Dropping_while_the_page_still_slides_waits_for_it_and_lands_in_the_new_week()
+    {
+        var (harness, grab) = DragInProgress();
+        var edge = harness.TrailingEdge(grab.Y);
+        harness.DeferPagerScrolls = true;
+
+        harness.DragTo(edge);
+        harness.FireEdgePagingTimer();
+        harness.Release(edge);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.Drops, Is.Empty, "mid-slide");
+            Assert.That(harness.PagerAcceptsSwipes, Is.False, "mid-slide");
+        });
+
+        harness.CompletePendingScrolls();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(harness.Drops, Has.Count.EqualTo(1));
+            Assert.That(harness.Drops[0].DropStart.WallClock, Is.EqualTo(Monday.AddDays(13).AddHours(10)));
+            Assert.That(harness.Scheduler.DisplayDate, Is.EqualTo(Monday.AddDays(7)));
+            Assert.That(harness.PagerAcceptsSwipes, Is.True, "settled");
+        });
+    }
+
+    [Test]
     public void A_strip_opening_while_paging_leaves_the_drop_under_the_finger()
     {
         // Nothing all-day this week; next week has some, so paging into it opens the strip. The

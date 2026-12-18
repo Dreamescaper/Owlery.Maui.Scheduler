@@ -374,6 +374,7 @@ public partial class SchedulerView
 
         dragArmed = false;
         dragView = null;
+        dropAfterSlide = false;
 
         // Unconditional, for the reason given in CompleteDrag.
         HideDraggedAppointment();
@@ -912,11 +913,30 @@ public partial class SchedulerView
         // UpdateDragPosition holds the target for exactly as long as it is set.
         if (dragArmed)
             UpdateDragPosition(lastDragPoint);
+
+        // Lifted while the slide ran (see CompleteDrag): the target is now resolved on the period
+        // that slid in, so the drop can finish.
+        if (dropAfterSlide)
+        {
+            dropAfterSlide = false;
+            CompleteDrag();
+        }
     }
 
     /// <summary>Ends an armed drag on the finger lifting: reports the drop, then settles the calendar.</summary>
     private void CompleteDrag()
     {
+        // Lifted while edge paging slides to the adjacent period: finished once the slide has
+        // (PageDuringDragAsync). Finishing now would report the target resolved before the slide —
+        // none is resolved while the pages move — on the period being left, and hand the pager
+        // back mid-animation, where it snaps to the nearer page: possibly that same period.
+        if (pagingDuringDrag && dragArmed)
+        {
+            dropAfterSlide = true;
+            edgePagingTimer?.Stop();
+            return;
+        }
+
         longPressTimer?.Stop();
         longPressTimer = null;
         StopEdgePaging();

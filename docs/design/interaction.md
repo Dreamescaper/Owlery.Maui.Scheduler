@@ -134,8 +134,15 @@ pager is doing — and freezing it meant the appointment sat still for the lengt
 calendar moved underneath, which looks like the drag has been dropped. So the two are separated: the
 view keeps tracking the finger throughout, and only the target and its gutter label wait.
 
-A drag can therefore end without a target at all: one released mid-slide before any was resolved, or
-one during which the pager never came to rest on the centre page. Only a target resolved during the
+A release during an edge-paging slide is held until the slide ends (DND-48). Finishing it at once
+reported the target resolved before the slide, on the week being left, and handed the pager back
+mid-animation: on Android it then settles on the nearer page, which can be that same week, so the
+calendar seemed to jump back. `CompleteDrag` therefore only records the release while
+`pagingDuringDrag` is set, and `PageDuringDragAsync` finishes it once the target has been resolved on
+the week that slid in.
+
+A drag can still end without a target at all: one during which the pager never came to rest on the
+centre page. Only a target resolved during the
 drag is reported (DND-47), read from `lastDropTarget`, which picking up clears. `dragDropStart` alone
 was not enough: it is never cleared, so such a drop reported the previous drag's time, or
 `0001-01-01 00:00` on the first drag, and the host saved it.
