@@ -28,6 +28,13 @@ fires on touch-*down*, before any movement. So the grid drawable owns all input:
    is frozen for the duration.
 4. `DragInteraction` applies movement via `TranslationX/Y` only, snapped to `DragSnapMinutes`, keeping the
    grabbed point under the finger. No layout pass runs during the drag.
+   Horizontally it snaps to a day, and keeps the place across the column it had when it was picked up
+   (DND-46): an appointment sharing its time is drawn across part of the day, and the follower used to
+   be put at the column's left edge, so in a one-day view it jumped sideways under the finger. The
+   place is recorded at pick-up as a fraction of the column, not in units, so it survives a change of
+   column width. The day is then the column that place lines up with, not the one nearest the
+   appointment's left edge: rounding the left edge put an appointment drawn past the middle of its day
+   on the next one before it had moved, and a drop where it was picked up moved it a day.
 5. The time the appointment would take is drawn **in the hour gutter**, level with the line it would
    start on. It began as a label floating just above the appointment, which put it under the hand
    doing the dragging — legible in a screenshot, invisible in use. The gutter is the one column
