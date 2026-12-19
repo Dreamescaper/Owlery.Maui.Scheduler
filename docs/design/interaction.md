@@ -79,7 +79,7 @@ holding walks through consecutive weeks.
 
 Holding against the edge turned out to be hard on a phone, mostly on the trailing side, where the edge
 is the glass itself: a finger cannot rest precisely there, and every wobble across the zone's inner
-boundary restarted the dwell. `EdgePagingDetector` therefore has three tolerances:
+boundary restarted the dwell. `EdgePagingDetector` therefore has two tolerances:
 
 - **The appointment's own edge counts** (DND-49): pushed `OverflowDp` past the page edge, it holds
   against it wherever the finger is. A wide appointment grabbed in its middle otherwise needs the
@@ -91,9 +91,6 @@ boundary restarted the dwell. `EdgePagingDetector` therefore has three tolerance
   drifting back up to `ReleaseDp`. Only until the first page turn: after it, a finger still inside
   `ReleaseDp` was carried into a second period while trying to stop on the first. The dwell itself was
   not shortened, for the same reason.
-- **A band at the edge** (DND-51), on the drag overlay below the follower, in
-  `DragTimeIndicatorBackgroundColor`: the finger covers the appointment, so nothing else says that
-  holding is having an effect.
 
 **The change of week has to be visible.** Rotating the ring buffer swaps the weeks without moving
 anything, so on its own the calendar simply changes contents — easy to miss, and hard to read as

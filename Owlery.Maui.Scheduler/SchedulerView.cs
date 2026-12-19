@@ -43,7 +43,6 @@ public partial class SchedulerView : ContentView
     // Not shorter: the repeat has to leave time to see the new period and let go, otherwise a hold
     // walks through several periods before the finger can stop it.
     private const int EdgePagingDwellMs = 600;
-    private const double EdgePagingCueOpacity = 0.35;
     private const double EdgeScrollStepDp = 14;
     private const int EdgeScrollIntervalMs = 60;
     private const int DayCountAnimationMs = 220;
@@ -198,9 +197,6 @@ public partial class SchedulerView : ContentView
     private readonly TimeGutter gutter;
     private readonly ActivityIndicator busyIndicator;
     private readonly AbsoluteLayout dragOverlay;
-    // The band shown against the edge a dragged appointment is being held at, while it counts down
-    // to the next page turn: the finger covers the appointment, so this is what says to keep holding.
-    private readonly BoxView edgePagingCue;
     private View? dragOverlayView;
 
     private IDispatcherTimer? longPressTimer;
@@ -568,11 +564,6 @@ public partial class SchedulerView : ContentView
         // which is what made edge paging jitter. Out here nothing scrolls, so there is nothing to
         // correct: the view simply stays where it was last put.
         dragOverlay = new AbsoluteLayout { InputTransparent = true };
-
-        // Added first, so the dragged appointment (added on the first drag) is drawn over it.
-        edgePagingCue = new BoxView { IsVisible = false, InputTransparent = true, Opacity = EdgePagingCueOpacity };
-        AbsoluteLayout.SetLayoutFlags(edgePagingCue, AbsoluteLayoutFlags.None);
-        dragOverlay.Add(edgePagingCue);
 
         root.Add(headerGrid, 0, 0);
         Grid.SetRowSpan(headerGrid, 2);

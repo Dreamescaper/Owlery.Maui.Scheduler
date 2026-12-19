@@ -614,7 +614,7 @@ public partial class SchedulerView
     /// The timer repeats, so continuing to hold keeps walking through the weeks. Until the first turn,
     /// the finger may wander back a little (<see cref="EdgePagingDetector.ReleaseDp"/>) without
     /// restarting the countdown; after it, leaving the zone stops at once, so the next period can be
-    /// kept without being carried past it. A band at that edge shows the countdown.
+    /// kept without being carried past it.
     /// </remarks>
     private void UpdateEdgePaging(Point point)
     {
@@ -639,7 +639,6 @@ public partial class SchedulerView
 
         StopEdgePaging();
         edgePagingDirection = direction;
-        ShowEdgePagingCue(direction);
 
         edgePagingTimer = Dispatcher.CreateTimer();
         edgePagingTimer.Interval = TimeSpan.FromMilliseconds(EdgePagingDwellMs);
@@ -650,20 +649,6 @@ public partial class SchedulerView
             _ = PageDuringDragAsync();
         };
         edgePagingTimer.Start();
-    }
-
-    /// <summary>Shows the band against the edge being held, over the visible page's full height.</summary>
-    private void ShowEdgePagingCue(int direction)
-    {
-        var width = Math.Min(EdgePagingDetector.ZoneDp, geometry.ViewportWidth);
-
-        edgePagingCue.Color = DragTimeIndicatorBackgroundColor;
-        AbsoluteLayout.SetLayoutBounds(edgePagingCue, new Rect(
-            TimeGutterWidth + (direction < 0 ? 0 : geometry.ViewportWidth - width),
-            ActiveHeaderHeight,
-            width,
-            geometry.ViewportHeight));
-        edgePagingCue.IsVisible = true;
     }
 
     /// <summary>
@@ -749,7 +734,6 @@ public partial class SchedulerView
         edgePagingTimer = null;
         edgePagingDirection = 0;
         edgePagingTurned = false;
-        edgePagingCue.IsVisible = false;
     }
 
     private async Task PageDuringDragAsync()

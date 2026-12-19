@@ -74,8 +74,6 @@ no other column to aim for, so only the finger counts.
 **DND-50** Until the first move to another week, the finger may drift back a little from the edge
 without the pause starting over. Once the week has changed, moving away stops at once (DND-28).
 
-**DND-51** While the pause runs, a band is shown against the edge being held.
-
 **DND-34** The calendar slides to the new week rather than changing contents in place, so the change
 is as visible as it is when swiping between weeks by hand.
 
