@@ -40,6 +40,8 @@ public partial class SchedulerView : ContentView
     private const int LongPressDelayMs = 350;
     private const double DragMovementToleranceDp = 12;
     private const double TapMovementToleranceDp = 8;
+    // Not shorter: the repeat has to leave time to see the new period and let go, otherwise a hold
+    // walks through several periods before the finger can stop it.
     private const int EdgePagingDwellMs = 600;
     private const double EdgeScrollStepDp = 14;
     private const int EdgeScrollIntervalMs = 60;
@@ -352,6 +354,8 @@ public partial class SchedulerView : ContentView
     private ISchedulerAppointment? floatingAppointment;
     private IDispatcherTimer? edgePagingTimer;
     private int edgePagingDirection;
+    // Whether the current hold has already turned a page: from then on the tolerance is gone
+    private bool edgePagingTurned;
     private IDispatcherTimer? edgeScrollTimer;
     private int edgeScrollDirection;
     private bool pagingDuringDrag;

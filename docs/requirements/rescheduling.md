@@ -71,6 +71,14 @@ those two columns unusable.
 
 **DND-27** Continuing to hold at the edge keeps moving through consecutive weeks.
 
+**DND-49** When several days are shown, pushing the dragged appointment itself past the edge counts
+as holding against it, wherever the finger is: a wide appointment grabbed in its middle reaches the
+edge long before the finger does. When one day is shown, the appointment spans the page and there is
+no other column to aim for, so only the finger counts.
+
+**DND-50** Until the first move to another week, the finger may drift back a little from the edge
+without the pause starting over. Once the week has changed, moving away stops at once (DND-28).
+
 **DND-34** The calendar slides to the new week rather than changing contents in place, so the change
 is as visible as it is when swiping between weeks by hand.
 
